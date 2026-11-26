@@ -12,17 +12,37 @@ def releaseSigningValues = [
 def releaseSigningConfigured = releaseSigningValues.values().every { value ->
     value != null && !value.isBlank()
 }
+// AdMob identifiers are public integration IDs. Gradle properties or environment
+// variables can override these defaults for another app/store configuration.
+def admobAppId = (project.findProperty('ADMOB_APP_ID') ?: System.getenv('ADMOB_APP_ID') ?: 'ca-app-pub-6311456033920909~8181805907').toString().trim()
+def admobBannerUnitId = (project.findProperty('ADMOB_BANNER_UNIT_ID') ?: System.getenv('ADMOB_BANNER_UNIT_ID') ?: 'ca-app-pub-6311456033920909/1182825279').toString().trim()
+def releaseAdsConfigured = !admobAppId.isBlank() && !admobBannerUnitId.isBlank()
+def testAdmobAppId = 'ca-app-pub-3940256099942544~3347511713'
+def testAdmobBannerUnitId = 'ca-app-pub-3940256099942544/6300978111'
+def offlineWebAssetsDir = layout.buildDirectory.dir('generated/offlineWebAssets')
+
+tasks.register('prepareOfflineWebAssets', Copy) {
+    from(rootProject.projectDir) {
+        include 'index.html', 'questions.json', 'google-sign-in.js', 'push-config.js'
+        include 'baccpro-push-client.js', 'manifest.json', 'sw.js'
+        include 'conditions.html', 'privacy.html'
+        include '*.png', '*.jpg', '*.jpeg', '*.webp', '*.svg', '*.ico'
+    }
+    into(offlineWebAssetsDir)
+}
 
 android {
     namespace 'com.baccpro.app'
-    compileSdk 33
+    compileSdk 34
 
     defaultConfig {
         applicationId "com.baccpro.app"
         minSdk 21
         targetSdk 33
-        versionCode 4
-        versionName "2.2.0"
+        versionCode 5
+        versionName "2.2.1"
+        buildConfigField 'boolean', 'ADS_ENABLED', 'false'
+        buildConfigField 'String', 'ADMOB_BANNER_UNIT_ID', '""'
     }
 
     signingConfigs {
@@ -39,17 +59,35 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            buildConfigField 'boolean', 'ADS_ENABLED', releaseAdsConfigured.toString()
+            buildConfigField 'String', 'ADMOB_BANNER_UNIT_ID', "\"${releaseAdsConfigured ? admobBannerUnitId : ''}\""
+            manifestPlaceholders = [admobAppId: releaseAdsConfigured ? admobAppId : testAdmobAppId]
             if (releaseSigningConfigured) {
                 signingConfig signingConfigs.release
             }
         }
-        debug { minifyEnabled false }
+        debug {
+            minifyEnabled false
+            buildConfigField 'boolean', 'ADS_ENABLED', 'true'
+            buildConfigField 'String', 'ADMOB_BANNER_UNIT_ID', "\"${testAdmobBannerUnitId}\""
+            manifestPlaceholders = [admobAppId: testAdmobAppId]
+        }
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+
+    buildFeatures { buildConfig true }
+
+    sourceSets {
+        main { assets.srcDir(offlineWebAssetsDir) }
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('prepareOfflineWebAssets')
 }
 
 dependencies {
@@ -57,4 +95,6 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:32.7.0')
     implementation 'com.google.firebase:firebase-messaging'
     implementation 'com.google.firebase:firebase-analytics'
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
 }

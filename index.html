@@ -1514,6 +1514,12 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
     <div style="padding-top:16px;border-top:1px solid var(--border2)">
       <a class="btn btn-outline" href="./conditions.html" style="width:100%;font-size:.82rem;text-decoration:none">📄 Conditions d’utilisation</a>
     </div>
+    <div style="padding-top:12px">
+      <a class="btn btn-outline" href="./privacy.html" style="width:100%;font-size:.82rem;text-decoration:none">🔒 Politique de confidentialité</a>
+    </div>
+    <div id="ads-privacy-settings" style="padding-top:12px;display:none">
+      <button class="btn btn-outline" type="button" onclick="if(window.BaccproAds)BaccproAds.showPrivacyOptions()" style="width:100%;font-size:.82rem">🔒 Confidentialité des annonces</button>
+    </div>
     <div style="padding-top:16px;border-top:1px solid var(--border2)">
       <button class="btn btn-ghost" style="width:100%;font-size:.88rem" onclick="closeSettings();setTimeout(GUIDE.replay,300)">🎓 Revoir le tutoriel</button>
     </div>
@@ -2269,11 +2275,26 @@ function showPage(pageId,extra){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const page=document.getElementById('page-'+pageId);
   if(page){ page.classList.add('active'); window.scrollTo(0,0); }
+  syncBaccproAds(pageId);
   if(pageId==='auth')        switchTab(extra||'login');
   if(pageId==='dashboard')   refreshDashboard();
   if(pageId==='quiz-config') setupConfigPage(extra||App.quizMode);
   if(pageId==='history')     loadHistory();
   if(pageId==='errors')      loadMyErrors();
+}
+
+function syncBaccproAds(pageId){
+  var bridge=window.BaccproAds;
+  var privacyButton=document.getElementById('ads-privacy-settings');
+  if(!bridge)return;
+  if(!pageId){var activePage=document.querySelector('.page.active');pageId=activePage&&activePage.id?activePage.id.replace(/^page-/,''):'';}
+  var premium=!!(window.PREMIUM&&PREMIUM.isPremium());
+  try{bridge.setPlacementVisible(String(pageId||''),premium);}catch(e){}
+  if(privacyButton){
+    var showPrivacy=false;
+    try{showPrivacy=bridge.isEnabled()&&bridge.isPrivacyOptionsRequired();}catch(e){}
+    privacyButton.style.display=showPrivacy?'block':'none';
+  }
 }
 
 // ════════════════════════════════════════════════════════

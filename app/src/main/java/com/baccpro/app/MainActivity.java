@@ -4,6 +4,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.os.Build;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -21,8 +24,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceResponse;
 import android.widget.ProgressBar;
 import android.widget.RelativeLayout;
+import android.widget.LinearLayout;
+import android.view.Gravity;
 import android.util.Log;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -44,19 +50,39 @@ import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdView;
+import com.google.android.gms.ads.AdListener;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.RequestConfiguration;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 
 public class MainActivity extends Activity {
 
     private static final String APP_URL =
         "https://widgerestimable93.github.io/baccpro/";
+    private static final String OFFLINE_APP_URL =
+        "https://widgerestimable93.github.io/offline/index.html";
     private static final String API_URL =
         "https://script.google.com/macros/s/AKfycbx5zUzECFFW5C44juCU2d0-PtO_XL8Fz7WuXBFzijL10NwN5shuxAn6rdumWsFspSQpMQ/exec";
     private static final String GOOGLE_PENDING_KEY = "bp_google_oauth_pending";
 
     private WebView webView;
     private ProgressBar progressBar;
+    private LinearLayout adContainer;
+    private AdView bannerAd;
+    private ConsentInformation consentInformation;
+    private boolean adsSdkReady;
+    private boolean adPlacementEligible;
+    private boolean bannerLoaded;
+    private boolean bannerLoading;
     private Uri pendingGoogleCallback;
     private boolean appPageReady;
+    private boolean offlineFallbackLoaded;
     private boolean googleAuthBusy;
     private TextToSpeech voiceTts;
     private volatile boolean voiceTtsReady;
@@ -86,6 +112,18 @@ public class MainActivity extends Activity {
         RelativeLayout layout = new RelativeLayout(this);
         layout.setBackgroundColor(0xFF0A1628);
 
+        adContainer = new LinearLayout(this);
+        adContainer.setId(View.generateViewId());
+        adContainer.setGravity(Gravity.CENTER);
+        adContainer.setBackgroundColor(0xFF0A1628);
+        adContainer.setVisibility(View.GONE);
+        RelativeLayout.LayoutParams adParams = new RelativeLayout.LayoutParams(
+            RelativeLayout.LayoutParams.MATCH_PARENT,
+            RelativeLayout.LayoutParams.WRAP_CONTENT
+        );
+        adParams.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        layout.addView(adContainer, adParams);
+
         progressBar = new ProgressBar(
             this,
             null,
@@ -104,12 +142,73 @@ public class MainActivity extends Activity {
             RelativeLayout.LayoutParams.MATCH_PARENT,
             RelativeLayout.LayoutParams.MATCH_PARENT
         );
+        wvParams.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        wvParams.addRule(RelativeLayout.ALIGN_PARENT_START);
+        wvParams.addRule(RelativeLayout.ALIGN_PARENT_END);
         layout.addView(webView, wvParams);
 
         setContentView(layout);
         setupWebView();
+        initializeAdsConsent();
         pendingGoogleCallback = getIntent() == null ? null : getIntent().getData();
-        webView.loadUrl(APP_URL);
+        if (hasNetworkConnection()) {
+            webView.loadUrl(APP_URL);
+        } else {
+            loadOfflineFallback();
+        }
+    }
+
+    private boolean hasNetworkConnection() {
+        ConnectivityManager manager = (ConnectivityManager)
+            getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (manager == null) return false;
+        NetworkInfo activeNetwork = manager.getActiveNetworkInfo();
+        return activeNetwork != null && activeNetwork.isConnected();
+    }
+
+    private void loadOfflineFallback() {
+        if (offlineFallbackLoaded || webView == null) return;
+        offlineFallbackLoaded = true;
+        webView.loadUrl(OFFLINE_APP_URL);
+    }
+
+    private boolean isTrustedAppPage(Uri uri) {
+        if (uri == null) return false;
+        String host = uri.getHost();
+        return "widgerestimable93.github.io".equalsIgnoreCase(host);
+    }
+
+    private WebResourceResponse interceptOfflineAsset(Uri uri) {
+        if (uri == null || !"widgerestimable93.github.io".equalsIgnoreCase(uri.getHost())) {
+            return null;
+        }
+        String path = uri.getPath();
+        if (path == null || !path.startsWith("/offline/")) return null;
+        String assetPath = path.substring("/offline/".length());
+        if (assetPath.isEmpty() || assetPath.startsWith("/") || assetPath.contains("..")) {
+            return null;
+        }
+        try {
+            String lowerPath = assetPath.toLowerCase(java.util.Locale.ROOT);
+            String mimeType;
+            if (lowerPath.endsWith(".html")) mimeType = "text/html";
+            else if (lowerPath.endsWith(".js")) mimeType = "application/javascript";
+            else if (lowerPath.endsWith(".json") || lowerPath.endsWith(".webmanifest")) mimeType = "application/json";
+            else if (lowerPath.endsWith(".css")) mimeType = "text/css";
+            else if (lowerPath.endsWith(".svg")) mimeType = "image/svg+xml";
+            else if (lowerPath.endsWith(".png")) mimeType = "image/png";
+            else if (lowerPath.endsWith(".jpg") || lowerPath.endsWith(".jpeg")) mimeType = "image/jpeg";
+            else if (lowerPath.endsWith(".webp")) mimeType = "image/webp";
+            else if (lowerPath.endsWith(".ico")) mimeType = "image/x-icon";
+            else return null;
+
+            String encoding = mimeType.startsWith("text/") || mimeType.contains("javascript")
+                || mimeType.contains("json") || mimeType.contains("svg") ? "UTF-8" : null;
+            return new WebResourceResponse(mimeType, encoding, getAssets().open(assetPath));
+        } catch (IOException e) {
+            Log.w("baccPRO-Offline", "Offline asset unavailable: " + assetPath, e);
+            return null;
+        }
     }
 
     private void requestNotificationPermissionIfNeeded() {
@@ -140,18 +239,35 @@ public class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         webView.addJavascriptInterface(new BaccproVoiceBridge(), "BaccproTts");
+        webView.addJavascriptInterface(new BaccproAdsBridge(), "BaccproAds");
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(
+                WebView view,
+                WebResourceRequest request
+            ) {
+                return interceptOfflineAsset(request.getUrl());
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+                return interceptOfflineAsset(Uri.parse(url));
+            }
+
+            @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 Uri page = Uri.parse(url);
-                if ("widgerestimable93.github.io".equalsIgnoreCase(page.getHost())) {
+                if (isTrustedAppPage(page)) {
                     view.addJavascriptInterface(new BaccproVoiceBridge(), "BaccproTts");
+                    view.addJavascriptInterface(new BaccproAdsBridge(), "BaccproAds");
                 } else {
                     view.removeJavascriptInterface("BaccproTts");
+                    view.removeJavascriptInterface("BaccproAds");
                 }
                 super.onPageStarted(view, url, favicon);
             }
@@ -174,15 +290,17 @@ public class MainActivity extends Activity {
                     return true;
                 }
 
-                boolean isAppHost = "widgerestimable93.github.io".equalsIgnoreCase(host)
+                boolean isAppHost = isTrustedAppPage(uri)
                     || "script.google.com".equalsIgnoreCase(host)
                     || (host != null && ("google.com".equalsIgnoreCase(host)
                         || host.toLowerCase().endsWith(".google.com")));
 
-                if ("widgerestimable93.github.io".equalsIgnoreCase(host)) {
+                if (isTrustedAppPage(uri)) {
                     view.addJavascriptInterface(new BaccproVoiceBridge(), "BaccproTts");
+                    view.addJavascriptInterface(new BaccproAdsBridge(), "BaccproAds");
                 } else {
                     view.removeJavascriptInterface("BaccproTts");
+                    view.removeJavascriptInterface("BaccproAds");
                 }
 
                 if (!isAppHost) {
@@ -198,9 +316,47 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progressBar.setVisibility(View.GONE);
                 Uri page = Uri.parse(url);
-                if ("widgerestimable93.github.io".equalsIgnoreCase(page.getHost())) {
+                if (isTrustedAppPage(page)) {
                     appPageReady = true;
+                    view.evaluateJavascript(
+                        "if(window.BaccproAds&&typeof syncBaccproAds==='function'){syncBaccproAds('home');}",
+                        null
+                    );
                     processPendingGoogleCallback();
+                }
+            }
+
+            @Override
+            public void onReceivedError(
+                WebView view,
+                WebResourceRequest request,
+                android.webkit.WebResourceError error
+            ) {
+                if (request.isForMainFrame()) loadOfflineFallback();
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onReceivedError(
+                WebView view,
+                int errorCode,
+                String description,
+                String failingUrl
+            ) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                    && failingUrl != null && failingUrl.equals(view.getUrl())) {
+                    loadOfflineFallback();
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(
+                WebView view,
+                WebResourceRequest request,
+                WebResourceResponse errorResponse
+            ) {
+                if (request.isForMainFrame() && errorResponse.getStatusCode() >= 400) {
+                    loadOfflineFallback();
                 }
             }
         });
@@ -212,6 +368,131 @@ public class MainActivity extends Activity {
                 progressBar.setProgress(progress);
             }
         });
+    }
+
+    private void initializeAdsConsent() {
+        if (!BuildConfig.ADS_ENABLED) return;
+        consentInformation = UserMessagingPlatform.getConsentInformation(this);
+        ConsentRequestParameters params = new ConsentRequestParameters.Builder().build();
+        consentInformation.requestConsentInfoUpdate(
+            this,
+            params,
+            () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(
+                this,
+                formError -> onConsentFlowFinished()
+            ),
+            requestError -> onConsentFlowFinished()
+        );
+        // A previous consent may already permit requests while the current update is pending.
+        initializeAdsIfAllowed();
+    }
+
+    private void onConsentFlowFinished() {
+        initializeAdsIfAllowed();
+        if (webView != null) webView.post(() -> webView.evaluateJavascript(
+            "if(typeof syncBaccproAds==='function'){syncBaccproAds();}", null));
+    }
+
+    private void initializeAdsIfAllowed() {
+        if (!BuildConfig.ADS_ENABLED || adsSdkReady || consentInformation == null
+            || !consentInformation.canRequestAds()) return;
+        adsSdkReady = true;
+        MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
+            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+            .build());
+        MobileAds.initialize(this, status -> runOnUiThread(this::loadBannerIfEligible));
+    }
+
+    private void loadBannerIfEligible() {
+        if (!adsSdkReady || !adPlacementEligible || adContainer == null
+            || BuildConfig.ADMOB_BANNER_UNIT_ID.isEmpty()) return;
+        if (bannerAd == null) {
+            bannerAd = new AdView(this);
+            bannerAd.setAdUnitId(BuildConfig.ADMOB_BANNER_UNIT_ID);
+            int widthDp = (int) (getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density);
+            bannerAd.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, widthDp));
+            bannerAd.setAdListener(new AdListener() {
+                @Override public void onAdLoaded() {
+                    bannerLoaded = true;
+                    bannerLoading = false;
+                    if (adPlacementEligible) showBannerContainer();
+                }
+
+                @Override public void onAdFailedToLoad(LoadAdError error) {
+                    bannerLoaded = false;
+                    bannerLoading = false;
+                    hideBannerContainer();
+                    Log.i("baccPRO-Ads", "Banner unavailable: " + error.getCode());
+                }
+            });
+            adContainer.removeAllViews();
+            adContainer.addView(bannerAd, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
+        }
+        if (!bannerLoaded && !bannerLoading) {
+            bannerLoading = true;
+            bannerAd.loadAd(new AdRequest.Builder().build());
+        }
+        if (bannerLoaded) showBannerContainer();
+    }
+
+    private void showBannerContainer() {
+        if (adContainer == null || !adPlacementEligible) return;
+        adContainer.setVisibility(View.VISIBLE);
+        if (webView != null) {
+            RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) webView.getLayoutParams();
+            params.addRule(RelativeLayout.ABOVE, adContainer.getId());
+            webView.setLayoutParams(params);
+        }
+    }
+
+    private void hideBannerContainer() {
+        if (adContainer != null) adContainer.setVisibility(View.GONE);
+        if (webView != null) {
+            RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) webView.getLayoutParams();
+            params.removeRule(RelativeLayout.ABOVE);
+            webView.setLayoutParams(params);
+        }
+    }
+
+    private void setAdPlacement(String pageId, boolean isPremium) {
+        boolean allowedPage = "home".equals(pageId) || "dashboard".equals(pageId);
+        adPlacementEligible = BuildConfig.ADS_ENABLED && allowedPage && !isPremium;
+        if (adContainer == null) return;
+        if (adPlacementEligible && adsSdkReady) {
+            loadBannerIfEligible();
+        } else {
+            hideBannerContainer();
+        }
+    }
+
+    private final class BaccproAdsBridge {
+        @JavascriptInterface
+        public boolean isEnabled() { return BuildConfig.ADS_ENABLED; }
+
+        @JavascriptInterface
+        public boolean isPrivacyOptionsRequired() {
+            return consentInformation != null && consentInformation.getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+        }
+
+        @JavascriptInterface
+        public void setPlacementVisible(String pageId, boolean isPremium) {
+            runOnUiThread(() -> setAdPlacement(pageId, isPremium));
+        }
+
+        @JavascriptInterface
+        public void showPrivacyOptions() {
+            runOnUiThread(() -> {
+                if (consentInformation != null && consentInformation.getPrivacyOptionsRequirementStatus()
+                    == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
+                    UserMessagingPlatform.showPrivacyOptionsForm(MainActivity.this, formError -> {});
+                }
+            });
+        }
     }
 
     private void initializeVoiceTts() {
@@ -561,12 +842,15 @@ public class MainActivity extends Activity {
         if (webView != null) webView.evaluateJavascript(
             "if(window.BaccproVoice){window.BaccproVoice.stop(true);}", null);
         stopVoicePlayback();
+        if (bannerAd != null) bannerAd.pause();
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (bannerAd != null) bannerAd.resume();
+        initializeAdsIfAllowed();
         if (webView != null) webView.evaluateJavascript(
             "if(window.BaccproVoice){window.BaccproVoice.refreshVoices();}", null);
     }
@@ -574,6 +858,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         authExecutor.shutdownNow();
+        if (bannerAd != null) { bannerAd.destroy(); bannerAd = null; }
         if (voiceTts != null) { voiceTts.stop(); voiceTts.shutdown(); voiceTts = null; }
         super.onDestroy();
     }
