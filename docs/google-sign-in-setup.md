@@ -44,3 +44,18 @@ La page GitHub appelle `googleAuthStart` puis échange un ticket temporaire avec
 
 Pour l’APK, l’application garde le vérificateur PKCE dans son stockage WebView. Après la validation Google, Apps Script affiche un bouton `baccpro://oauth/callback` qui rouvre l’APK directement; celle-ci envoie ensuite le vérificateur à Apps Script dans un corps HTTP POST. Le vérificateur n’est pas placé dans l’URL.
 
+
+
+## Sessions persistantes
+
+Le client conserve le jeton baccPRO dans le stockage local de l’application (bp_token). Il ne sauvegarde pas le mot de passe. Le serveur renouvelle la date d’expiration à chaque validation de session.
+
+Dans le projet Apps Script qui sert l’API, règle la durée d’inactivité dans Code.gs à 30 jours :
+
+```js
+SESSION_TTL_H: 24 * 30,
+```
+
+Après cette modification, publie une nouvelle version du déploiement Web App en conservant la même URL. Une déconnexion volontaire ou une réinitialisation du mot de passe continue de révoquer la session.
+
+> Le fichier serveur principal Code.gs n’est pas suivi dans ce dépôt. Cette configuration doit donc aussi être appliquée au Code.gs du projet Apps Script déployé.
