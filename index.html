@@ -1658,6 +1658,11 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
         <div class="action-info"><div class="action-title">Techniques d'examen</div><div class="action-desc">Méthodes · Pièges · Astuces Bac</div></div>
         <div class="action-arrow">›</div>
       </div>
+      <div class="action-card" onclick="showPage('videos')">
+        <div class="action-icon" style="background:rgba(255,61,87,.14)">▶️</div>
+        <div class="action-info"><div class="action-title">Vidéothèque</div><div class="action-desc">Cours et révisions en vidéo par matière</div></div>
+        <div class="action-arrow">›</div>
+      </div>
     </div>
 
     <!-- Raccourci Mes Erreurs -->
@@ -1948,6 +1953,37 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
     <div class="lb-podium" id="lb-podium"></div>
     <div class="section-title" style="margin-bottom:12px">Classement complet</div>
     <div class="lb-list" id="lb-list"><div class="empty-state"><div class="empty-icon">🏆</div><div>Chargement…</div></div></div>
+  </div>
+</div>
+
+<!-- ════════ VIDÉOTHÈQUE ════════ -->
+<div class="page" id="page-videos">
+  <div class="page-header">
+    <button class="back-btn" onclick="showPage('dashboard')">←</button>
+    <div class="page-title">🎬 Vidéothèque</div>
+    <div style="margin-left:auto"><button class="settings-btn" onclick="openSettings()">⚙️</button></div>
+  </div>
+  <div style="padding:var(--pad);width:100%;max-width:1100px;margin:0 auto">
+    <p style="color:var(--text2);margin-bottom:14px">Révise gratuitement avec des cours, exercices corrigés et résumés vidéo.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:14px">
+      <input id="videos-search" class="form-input" type="search" placeholder="Rechercher une vidéo…" onkeydown="if(event.key==='Enter')loadVideoLibrary(1)">
+      <select id="videos-subject" class="form-select" onchange="loadVideoLibrary(1)"><option value="">Toutes les matières</option></select>
+      <select id="videos-series" class="form-select" onchange="loadVideoLibrary(1)"><option value="">Toutes les séries</option></select>
+      <select id="videos-type" class="form-select" onchange="loadVideoLibrary(1)"><option value="">Tous les types</option></select>
+      <input id="videos-chapter" class="form-input" type="search" placeholder="Chapitre" onkeydown="if(event.key==='Enter')loadVideoLibrary(1)">
+      <select id="videos-duration" class="form-select" onchange="loadVideoLibrary(1)"><option value="">Toutes les durées</option><option value="short">Moins de 15 min</option><option value="medium">15 à 45 min</option><option value="long">Plus de 45 min</option></select>
+      <button class="btn btn-primary" onclick="loadVideoLibrary(1)">🔎 Rechercher</button>
+    </div>
+    <div id="videos-resume-wrap" style="display:none;margin:12px 0 18px"><strong style="display:block;margin-bottom:8px">Reprendre le visionnage</strong><div id="videos-resume" style="display:flex;gap:10px;overflow:auto"></div></div>
+    <div id="videos-status" role="status" style="color:var(--text2);padding:12px 0">Chargement…</div>
+    <div id="videos-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px"></div>
+    <div style="display:flex;justify-content:center;gap:12px;padding:18px"><button id="videos-more" class="btn btn-outline" onclick="loadVideoLibrary(_videoPage+1)" style="display:none">Charger plus</button></div>
+  </div>
+</div>
+<div id="video-player-modal" role="dialog" aria-modal="true" aria-label="Lecteur vidéo" onclick="if(event.target===this)closeVideoPlayer()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10000;align-items:center;justify-content:center;padding:16px">
+  <div style="width:min(100%,900px);background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 4px 12px"><strong id="video-player-title"></strong><button class="btn btn-ghost" onclick="closeVideoPlayer()" aria-label="Fermer">✕</button></div>
+    <div id="video-player-frame" style="aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden"></div>
   </div>
 </div>
 
@@ -2280,6 +2316,7 @@ function showPage(pageId,extra){
   if(pageId==='dashboard')   refreshDashboard();
   if(pageId==='quiz-config') setupConfigPage(extra||App.quizMode);
   if(pageId==='history')     loadHistory();
+  if(pageId==='videos')      loadVideoLibrary(1);
   if(pageId==='errors')      loadMyErrors();
 }
 
@@ -3214,7 +3251,7 @@ function showToast(msg,type){
   el.className='toast show '+(type||'');
   clearTimeout(_toastT); _toastT=setTimeout(()=>el.classList.remove('show'),3000);
 }
-function escHTML(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escHTML(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 // ════════════════════════════════════════════════════════
 // INIT
@@ -8354,5 +8391,36 @@ pueden hacer una gran diferencia para el planeta.`
 <script src="./push-config.js"></script>
 <script src="./baccpro-push-client.js"></script>
 
+<script>
+// Vidéothèque: métadonnées paginées depuis Apps Script; le lecteur n'est créé qu'au clic.
+let _videoPage=0, _videoFilters=null, _videoItems={}, _videoHls=null, _videoProgressTimer=null, _currentVideo=null;
+function loadVideoLibrary(page){
+  const status=document.getElementById('videos-status'), grid=document.getElementById('videos-grid');
+  if(!status||!grid)return;
+  page=Math.max(1,Number(page)||1); if(page===1){grid.innerHTML='';_videoItems={};status.textContent='Chargement des vidéos…';}
+  const filters={page:page,q:document.getElementById('videos-search').value.trim(),matiere:document.getElementById('videos-subject').value,serie:document.getElementById('videos-series').value,type:document.getElementById('videos-type').value,chapitre:document.getElementById('videos-chapter').value.trim(),duree:document.getElementById('videos-duration').value};
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){status.textContent=(res&&res.message)||'La vidéothèque est indisponible pour le moment.';return;}
+    const data=res.videos||[];_videoPage=res.page||page;_videoFilters=res.filters||_videoFilters;
+    if(_videoFilters) _fillVideoFilters(_videoFilters);
+    data.forEach(function(v){_videoItems[v.video_id]=v;});
+    _renderVideoResume();
+    if(!data.length&&page===1){status.textContent='Aucune vidéo publiée pour ces filtres.';return;}
+    status.textContent=(res.total||0)+' vidéo(s) disponible(s)';
+    grid.insertAdjacentHTML('beforeend',data.map(function(v){return _videoCard(v);}).join(''));
+    document.getElementById('videos-more').style.display=res.has_more?'inline-flex':'none';
+  }).withFailureHandler(function(){status.textContent='Connexion impossible. Vérifie Internet puis réessaie.';}).getVideos(filters);
+}
+function _fillVideoFilters(f){[['videos-subject',f.matieres],['videos-series',f.series],['videos-type',f.types]].forEach(function(pair){const el=document.getElementById(pair[0]);if(el.options.length>1)return;(pair[1]||[]).forEach(function(x){const o=document.createElement('option');o.value=x;o.textContent=x;el.appendChild(o);});});}
+function _videoCard(v){const id=escHTML(v.video_id),title=escHTML(v.titre),sub=escHTML(v.matiere+' · '+v.serie),thumb=escHTML(v.thumbnail_url||''),dur=v.duree?'<span>'+Math.ceil(v.duree/60)+' min</span>':'';return '<article style="overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--card)"><button type="button" data-video-open="'+id+'" aria-label="Lire '+title+'" style="display:block;width:100%;padding:0;border:0;background:#071326;cursor:pointer;position:relative"><img loading="lazy" src="'+thumb+'" alt="Miniature : '+title+'" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block"><span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2rem;background:#0009;border-radius:50%;padding:6px 12px">▶</span></button><div style="padding:12px"><div style="font-size:.72rem;color:var(--accent);margin-bottom:5px">'+sub+' · '+escHTML(v.type||'')+'</div><strong style="display:block;line-height:1.35">'+title+'</strong><div style="font-size:.77rem;color:var(--text2);margin-top:6px">'+escHTML(v.chapitre||'')+' '+dur+'</div><button type="button" data-video-fav="'+id+'" class="btn btn-ghost btn-sm" style="margin-top:10px">'+(_videoIsFav(id)?'★ En favori':'☆ Favori')+'</button></div></article>';}
+function _videoIsFav(id){try{return JSON.parse(localStorage.getItem('bp_video_favorites')||'[]').includes(id);}catch(e){return false;}}
+function _renderVideoResume(){let hist=[];try{hist=JSON.parse(localStorage.getItem('bp_video_history')||'[]');}catch(e){}const box=document.getElementById('videos-resume'),wrap=document.getElementById('videos-resume-wrap');if(!box||!wrap)return;const items=hist.filter(x=>_videoItems[x.video_id]&&x.position>5).slice(0,6);wrap.style.display=items.length?'block':'none';box.innerHTML=items.map(x=>{const v=_videoItems[x.video_id];return '<button class="btn btn-ghost btn-sm" data-video-open="'+escHTML(v.video_id)+'" style="flex:0 0 auto;max-width:220px;white-space:normal">▶ '+escHTML(v.titre)+' · reprendre à '+Math.floor(x.position/60)+':'+('0'+Math.floor(x.position%60)).slice(-2)+'</button>';}).join('');}
+document.addEventListener('click',function(e){const open=e.target.closest('[data-video-open]');if(open){const v=_videoItems[open.dataset.videoOpen];if(v)openVideoPlayer(v);return;}const fav=e.target.closest('[data-video-fav]');if(fav){const id=fav.dataset.videoFav;let a=[];try{a=JSON.parse(localStorage.getItem('bp_video_favorites')||'[]');}catch(e){}a=_videoIsFav(id)?a.filter(x=>x!==id):a.concat(id);localStorage.setItem('bp_video_favorites',JSON.stringify(a));fav.textContent=_videoIsFav(id)?'★ En favori':'☆ Favori';}});
+function openVideoPlayer(v){const modal=document.getElementById('video-player-modal'),frame=document.getElementById('video-player-frame');document.getElementById('video-player-title').textContent=v.titre;frame.replaceChildren();_currentVideo=v;if(v.source_type==='YOUTUBE'&&/^[A-Za-z0-9_-]{11}$/.test(v.youtube_id||'')){const iframe=document.createElement('iframe');iframe.src='https://www.youtube-nocookie.com/embed/'+v.youtube_id+'?autoplay=1&rel=0';iframe.title=v.titre;iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.style='width:100%;height:100%;border:0';frame.appendChild(iframe);}else if(v.source_type==='UPLOAD'&&/^https:\/\//.test(v.video_url||'')){const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.style='width:100%;height:100%';frame.appendChild(video);let hist=[];try{hist=JSON.parse(localStorage.getItem('bp_video_history')||'[]');}catch(e){}const saved=hist.find(x=>x.video_id===v.video_id);video.addEventListener('loadedmetadata',function(){if(saved&&saved.position<video.duration-5)video.currentTime=saved.position;});video.addEventListener('timeupdate',function(){if(_videoProgressTimer)return;_videoProgressTimer=setTimeout(function(){_videoProgressTimer=null;let a=[];try{a=JSON.parse(localStorage.getItem('bp_video_history')||'[]');}catch(e){}a=a.filter(x=>x.video_id!==v.video_id);a.unshift({video_id:v.video_id,position:video.currentTime,last_watched:Date.now()});localStorage.setItem('bp_video_history',JSON.stringify(a.slice(0,30)));},5000);});if(video.canPlayType('application/vnd.apple.mpegurl'))video.src=v.video_url;else if(window.Hls&&Hls.isSupported()){_videoHls=new Hls({enableWorker:true});_videoHls.loadSource(v.video_url);_videoHls.attachMedia(video);_videoHls.on(Hls.Events.ERROR,function(_,data){if(data.fatal)frame.insertAdjacentHTML('beforeend','<p style="color:white;padding:8px">Lecture interrompue. Vérifie la connexion et réessaie.</p>');});}else{frame.textContent='Ce navigateur ne prend pas en charge la vidéo adaptative.';}}else{frame.textContent='Source vidéo non disponible.';}modal.style.display='flex';document.body.style.overflow='hidden';}
+function closeVideoPlayer(){const m=document.getElementById('video-player-modal');if(m){m.style.display='none';if(_videoHls){_videoHls.destroy();_videoHls=null;}if(_videoProgressTimer){clearTimeout(_videoProgressTimer);_videoProgressTimer=null;}document.getElementById('video-player-frame').replaceChildren();document.body.style.overflow='';_currentVideo=null;}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeVideoPlayer();});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js" defer></script>
 </body>
 </html>
+

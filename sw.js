@@ -11,7 +11,7 @@
 //    le réseau. En cas d'échec API, on renvoie une erreur JSON.
 // ════════════════════════════════════════════════════════
 
-const CACHE_NAME = 'baccpro-shell-v5';
+const CACHE_NAME = 'baccpro-shell-v6';
 
 // Fichiers de l'app shell à précharger à l'installation.
 // Chemins relatifs : fonctionne quel que soit le sous-dossier
@@ -142,3 +142,4 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+

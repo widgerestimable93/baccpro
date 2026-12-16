@@ -1,0 +1,9 @@
+Dans `Code.gs`, dans l'objet `API_WHITELIST`, ajouter ces propriétés pour la lecture depuis le site GitHub Pages :
+
+```js
+getVideos: getVideos,
+getVideoById: getVideoById,
+```
+
+Ne pas exposer `addVideo`, `updateVideo`, `setVideoStatus`, `deleteVideo` ou `getAdminVideos` dans le pont JSONP. L'interface Admin HtmlService appelle ces fonctions directement et le backend valide le token et le rôle admin.
+

@@ -1,0 +1,3087 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>baccPRO — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0A1628;--bg2:#0D2240;--bg3:#112B52;
+  --blue:#1565C0;--blue2:#1E88E5;--accent:#00E5FF;--accent2:#FFD600;
+  --text:#fff;--g100:#F0F4FF;--g300:#C5D0E0;--g400:#8A9BB0;--g600:#4A5A70;
+  --ok:#00C853;--err:#FF3D57;--warn:#FFB300;--purple:#9C6FFF;
+  --border:rgba(255,255,255,.07);--card:rgba(255,255,255,.04);
+  --r:12px;--shadow:0 8px 32px rgba(0,0,0,.35);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── LAYOUT ─────────────────────────────────── */
+.layout{display:flex;min-height:100vh}
+.sidebar{width:240px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;height:100vh;z-index:50;transition:transform .3s;overflow-y:auto}
+.sidebar-logo{padding:22px 20px 18px;font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;background:linear-gradient(120deg,var(--accent),var(--blue2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;border-bottom:1px solid var(--border)}
+.sidebar-logo span{-webkit-text-fill-color:var(--accent2)}
+.sidebar-sub{font-size:.68rem;color:var(--g400);-webkit-text-fill-color:var(--g400);margin-top:3px;font-family:'Inter',sans-serif;font-weight:400}
+.nav-section{padding:18px 14px 6px;font-size:.65rem;font-weight:700;color:var(--g600);letter-spacing:1px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;margin:2px 8px;border-radius:10px;cursor:pointer;font-size:.86rem;font-weight:500;color:var(--g300);transition:all .18s;border:none;background:none;width:calc(100% - 16px);text-align:left}
+.nav-item:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.nav-item.active{background:rgba(21,101,192,.25);color:var(--blue2);border:1px solid rgba(30,136,229,.2)}
+.nav-badge{margin-left:auto;background:var(--err);color:#fff;font-size:.62rem;font-weight:800;padding:2px 6px;border-radius:100px;min-width:18px;text-align:center}
+.nav-badge.warn{background:var(--warn);color:#000}
+.sidebar-footer{margin-top:auto;padding:14px;border-top:1px solid var(--border)}
+.btn-logout-sidebar{width:100%;padding:10px;border-radius:10px;background:rgba(255,61,87,.1);border:1px solid rgba(255,61,87,.2);color:var(--err);font-family:'Syne',sans-serif;font-weight:600;font-size:.84rem;cursor:pointer;transition:all .2s}
+.btn-logout-sidebar:hover{background:rgba(255,61,87,.2)}
+.main-content{margin-left:240px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{padding:15px 28px;background:rgba(13,34,64,.92);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);position:sticky;top:0;z-index:40}
+.topbar-title{font-family:'Syne',sans-serif;font-size:1.08rem;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.admin-badge{padding:4px 12px;border-radius:100px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.25);font-size:.72rem;font-weight:700;color:var(--accent)}
+.mobile-menu-btn{display:none;width:36px;height:36px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--g300);cursor:pointer;font-size:1.1rem;align-items:center;justify-content:center}
+
+/* ── SECTIONS ────────────────────────────────── */
+.page-body{flex:1;padding:24px 28px;max-width:1400px;width:100%}
+.section{display:none}.section.active{display:block}
+
+/* ── CARDS ───────────────────────────────────── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:20px}
+.card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title .ct-icon{font-size:1.1rem}
+
+/* ── STATS GRID ──────────────────────────────── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px 20px;display:flex;align-items:center;gap:14px;transition:border-color .2s}
+.stat-card:hover{border-color:rgba(0,229,255,.2)}
+.stat-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
+.stat-info .value{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent);line-height:1}
+.stat-info .label{font-size:.72rem;color:var(--g400);margin-top:3px}
+.stat-delta{font-size:.7rem;margin-top:4px}
+.stat-delta.up{color:var(--ok)}.stat-delta.down{color:var(--err)}
+
+/* ── CHARTS ──────────────────────────────────── */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+.chart-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--g300);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.chart-canvas-wrap{position:relative;height:200px}
+.chart-canvas-wrap canvas{max-height:200px}
+
+/* ── ACTIVITY CHART ──────────────────────────── */
+.activity-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:20px}
+.activity-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--g300);margin-bottom:14px}
+.activity-canvas-wrap{position:relative;height:160px}
+
+/* ── TABLES ──────────────────────────────────── */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+thead tr{background:rgba(255,255,255,.04)}
+th{padding:12px 14px;text-align:left;font-family:'Syne',sans-serif;font-weight:700;font-size:.72rem;color:var(--g400);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid var(--border)}
+td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.td-email{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-question{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--g100)}
+.empty-row td{text-align:center;color:var(--g400);padding:32px}
+
+/* ── BADGES ──────────────────────────────────── */
+.badge{display:inline-block;padding:3px 10px;border-radius:100px;font-size:.7rem;font-weight:700}
+.badge-debutant{background:rgba(0,200,83,.12);color:var(--ok)}
+.badge-intermediaire{background:rgba(21,101,192,.2);color:#64B5F6}
+.badge-avance{background:rgba(255,152,0,.15);color:var(--warn)}
+.badge-expert{background:rgba(255,214,0,.15);color:var(--accent2)}
+.badge-admin{background:rgba(0,229,255,.1);color:var(--accent)}
+.mat-badge{display:inline-block;padding:2px 9px;border-radius:100px;font-size:.68rem;font-weight:700}
+.mat-Maths{background:rgba(21,101,192,.2);color:#64B5F6}
+.mat-SVT{background:rgba(0,200,83,.12);color:var(--ok)}
+.mat-Chimie{background:rgba(255,179,0,.12);color:var(--warn)}
+.mat-Physique{background:rgba(0,229,255,.1);color:var(--accent)}
+.mat-Philo{background:rgba(156,111,255,.15);color:#CE93D8}
+.mat-Économie,.mat-Economie{background:rgba(255,214,0,.12);color:var(--accent2)}
+.mat-Sc\.\ Sociales,.mat-SocSoc{background:rgba(255,87,34,.12);color:#FF8A65}
+
+/* ── BUTTONS ─────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;border:none;transition:all .18s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff}
+.btn-primary:hover{opacity:.88}
+.btn-success{background:rgba(0,200,83,.15);border:1px solid rgba(0,200,83,.3);color:var(--ok)}
+.btn-success:hover{background:rgba(0,200,83,.25)}
+.btn-warning{background:rgba(255,152,0,.15);border:1px solid rgba(255,152,0,.3);color:var(--warn)}
+.btn-warning:hover{background:rgba(255,152,0,.25)}
+.btn-danger{background:rgba(255,61,87,.12);border:1px solid rgba(255,61,87,.25);color:var(--err)}
+.btn-danger:hover{background:rgba(255,61,87,.22)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--g300)}
+.btn-ghost:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.btn-accent{background:linear-gradient(135deg,var(--accent),#0097A7);color:#000;font-weight:800}
+.btn-sm{padding:6px 10px;font-size:.76rem;border-radius:8px}
+/* ── PAYMENTS SECTION ── */
+.active-pay-tab{background:rgba(0,229,255,.12)!important;border:1px solid rgba(0,229,255,.25)!important;color:var(--accent)!important}
+.pay-card{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px;transition:border-color .2s}
+.pay-card:hover{border-color:rgba(0,229,255,.15)}
+.pay-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.pay-card-email{font-family:'Syne',sans-serif;font-weight:700;font-size:.92rem}
+.pay-card-status{padding:3px 12px;border-radius:100px;font-size:.7rem;font-weight:800}
+.pay-card-status.pending{background:rgba(255,179,0,.15);color:var(--warn)}
+.pay-card-status.approved{background:rgba(0,200,83,.15);color:var(--ok)}
+.pay-card-status.rejected{background:rgba(255,61,87,.15);color:var(--err)}
+.pay-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-bottom:12px;font-size:.8rem;color:var(--g300)}
+.pay-card-grid span{color:var(--g400);font-size:.72rem}
+.pay-proof-thumb{width:100%;max-height:200px;object-fit:contain;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;cursor:pointer;transition:opacity .2s}
+.pay-proof-thumb:hover{opacity:.8}
+.pay-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn-approve{padding:8px 18px;border-radius:10px;border:none;background:rgba(0,200,83,.15);color:var(--ok);font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;transition:all .2s}
+.btn-approve:hover{background:rgba(0,200,83,.28)}
+.btn-reject{padding:8px 18px;border-radius:10px;border:none;background:rgba(255,61,87,.12);color:var(--err);font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;transition:all .2s}
+.btn-reject:hover{background:rgba(255,61,87,.25)}
+/* Proof image modal */
+.proof-modal{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:none;align-items:center;justify-content:center}
+.proof-modal.show{display:flex}
+.proof-modal img{max-width:90vw;max-height:90vh;border-radius:14px;object-fit:contain}
+.proof-modal-close{position:absolute;top:18px;right:22px;background:none;border:none;color:#fff;font-size:2rem;cursor:pointer;line-height:1}
+.btn-icon{width:32px;height:32px;padding:0;justify-content:center}
+
+/* ── FORMS ───────────────────────────────────── */
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:.72rem;font-weight:700;color:var(--g400);margin-bottom:6px;letter-spacing:.5px;text-transform:uppercase}
+.form-input,.form-select,.form-textarea{width:100%;padding:11px 13px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);border-radius:9px;color:var(--text);font-family:'Inter',sans-serif;font-size:.9rem;transition:border-color .2s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--blue2);background:rgba(255,255,255,.07)}
+.form-input::placeholder{color:var(--g600)}
+.form-select option{background:var(--bg2)}
+.form-textarea{resize:vertical;min-height:90px;line-height:1.5}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* ── FILTERS BAR ─────────────────────────────── */
+.filters-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.filters-bar .form-input,.filters-bar .form-select{width:auto;padding:8px 12px;font-size:.82rem}
+.filters-bar .form-input{min-width:200px}
+
+/* ── PAGINATION ──────────────────────────────── */
+.pagination{display:flex;gap:5px;align-items:center;margin-top:14px;justify-content:center;flex-wrap:wrap}
+.page-btn{width:32px;height:32px;border-radius:8px;background:var(--card);border:1px solid var(--border);color:var(--g300);cursor:pointer;font-size:.82rem;display:flex;align-items:center;justify-content:center;transition:all .18s}
+.page-btn:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.page-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.page-info{font-size:.78rem;color:var(--g400);padding:0 6px}
+
+/* ── MODALS ──────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:28px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal-lg{max-width:800px}
+.modal-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between}
+.modal-close{background:none;border:none;color:var(--g400);cursor:pointer;font-size:1.1rem;transition:color .18s}
+.modal-close:hover{color:var(--err)}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+
+/* ── LOGIN ───────────────────────────────────── */
+#page-login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px}
+.login-box{width:100%;max-width:400px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:36px 32px;box-shadow:var(--shadow)}
+.login-title{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;margin-bottom:4px}
+.login-sub{color:var(--g400);font-size:.84rem;margin-bottom:22px}
+
+/* ── LOADER / TOAST ──────────────────────────── */
+.loader{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center}
+.loader.show{display:flex}
+.spinner{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.1);border-top-color:var(--accent);animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:11px 20px;font-size:.86rem;font-weight:500;transition:transform .3s;z-index:1001;white-space:nowrap;backdrop-filter:blur(10px);max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:rgba(0,200,83,.35)}.toast.error{border-color:rgba(255,61,87,.35)}.toast.warning{border-color:rgba(255,179,0,.35)}
+
+/* ── ANALYTICS EXTRAS ────────────────────────── */
+.analytics-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:20px}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px}
+.kpi-label{font-size:.7rem;color:var(--g400);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.kpi-val{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--accent);line-height:1}
+.kpi-sub{font-size:.72rem;color:var(--g400);margin-top:4px}
+.niveau-donut{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.niveau-pill{padding:6px 12px;border-radius:100px;font-size:.72rem;font-weight:700;display:flex;align-items:center;gap:5px}
+
+/* ── SIGNALEMENTS ────────────────────────────── */
+.report-row{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--border);margin-bottom:8px;transition:border-color .2s}
+.report-row:hover{border-color:rgba(255,61,87,.25)}
+.report-row.resolved{opacity:.45}
+.report-meta{flex:1;min-width:0}
+.report-q{font-weight:600;font-size:.86rem;color:var(--text);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.report-reason{font-size:.78rem;color:var(--err);margin-bottom:4px}
+.report-info{font-size:.7rem;color:var(--g400)}
+.report-actions{display:flex;gap:6px;flex-shrink:0;align-items:flex-start}
+.status-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;font-size:.68rem;font-weight:700}
+.status-nouveau{background:rgba(255,61,87,.12);color:var(--err)}
+.status-résolu{background:rgba(0,200,83,.12);color:var(--ok)}
+
+/* ── PROFIL USER MODAL ───────────────────────── */
+.user-profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.up-stat{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.up-val{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--accent)}
+.up-label{font-size:.65rem;color:var(--g400);margin-top:3px}
+.up-badges{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.up-badge{padding:4px 10px;border-radius:100px;background:rgba(255,214,0,.15);border:1px solid rgba(255,214,0,.3);font-size:.68rem;font-weight:700;color:var(--accent2)}
+.up-mat-bar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.up-mat-name{font-size:.72rem;color:var(--g400);width:70px;flex-shrink:0}
+.up-mat-track{flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.up-mat-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.up-mat-val{font-size:.68rem;color:var(--g400);width:36px;text-align:right;flex-shrink:0}
+
+/* ── EXPORT BAR ──────────────────────────────── */
+.export-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.export-info{font-size:.78rem;color:var(--g400);padding:8px 12px;background:rgba(255,255,255,.04);border-radius:8px;border:1px solid var(--border)}
+
+/* ── RESPONSIVE ──────────────────────────────── */
+@media(max-width:900px){
+  .charts-grid,.analytics-row{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);z-index:200}.sidebar.open{transform:translateX(0)}
+  .main-content{margin-left:0}.page-body{padding:12px 14px}
+  .mobile-menu-btn{display:flex}
+  .charts-grid,.analytics-row{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .topbar{padding:12px 14px}
+  .topbar-title{font-size:.95rem}
+  table{font-size:.78rem}
+  th,td{padding:8px 10px}
+  .card{padding:16px}
+  .card-title{font-size:.85rem;flex-wrap:wrap;gap:6px}
+  .card-title > div{flex-wrap:wrap;gap:4px!important}
+  .pay-card-grid{grid-template-columns:1fr}
+  #section-payments .card-title{flex-direction:column;align-items:flex-start}
+  #section-payments .card-title > div{width:100%;overflow-x:auto;padding-bottom:4px}
+}
+@media(max-width:480px){
+  .stats-grid{grid-template-columns:1fr}
+  .stat-card{padding:14px}
+  .page-body{padding:10px}
+  .topbar{padding:10px 12px}
+}
+/* Sidebar overlay for mobile */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:150;backdrop-filter:blur(2px)}
+@media(max-width:768px){.sidebar-overlay.show{display:block}}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader"><div class="spinner"></div></div>
+<div class="toast" id="toast"></div>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="page-login">
+  <div class="login-box">
+    <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;background:linear-gradient(120deg,var(--accent),var(--blue2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px">bacc<span style="-webkit-text-fill-color:var(--accent2)">PRO</span></div>
+    <div class="login-title">Espace Admin</div>
+    <div class="login-sub">Accès réservé aux administrateurs</div>
+    <div class="form-group">
+      <label class="form-label">Email Admin</label>
+      <input type="email" class="form-input" id="admin-email" placeholder="admin@exemple.com" onkeydown="if(event.key==='Enter')document.getElementById('admin-pass').focus()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mot de passe</label>
+      <input type="password" class="form-input" id="admin-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAdminLogin()">
+    </div>
+    <div id="login-error" style="color:var(--err);font-size:.82rem;margin-bottom:12px;display:none"></div>
+    <button class="btn btn-primary" style="width:100%;padding:13px" onclick="doAdminLogin()">🔐 Accéder au panneau</button>
+    <div style="margin-top:14px;text-align:center"><a href="javascript:history.back()" style="color:var(--g400);font-size:.8rem;text-decoration:none">← Retour à l'application</a></div>
+  </div>
+</div>
+
+<!-- ═══ LAYOUT ═══ -->
+<div class="layout" id="admin-layout" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">bacc<span>PRO</span><div class="sidebar-sub">Panneau Admin v2.0</div></div>
+
+    <div class="nav-section">Principal</div>
+    <button class="nav-item active" onclick="switchSection('dashboard',this)"><span>📊</span> Tableau de bord</button>
+    <button class="nav-item" onclick="switchSection('analytics',this)"><span>📈</span> Analytics</button>
+    <button class="nav-item" onclick="switchSection('reports',this)"><span>⚠️</span> Signalements <span class="nav-badge" id="reports-badge" style="display:none">0</span></button>
+
+    <button class="nav-item" onclick="switchSection('videos',this)"><span>🎬</span> Vidéothèque</button>
+
+    <div class="nav-section">Données</div>
+    <button class="nav-item" onclick="switchSection('questions',this)"><span>📝</span> Questions</button>
+    <button class="nav-item" onclick="switchSection('users',this)"><span>👥</span> Utilisateurs</button>
+    <button class="nav-item" onclick="switchSection('scores',this)"><span>🏆</span> Scores</button>
+
+    <div class="nav-section">Outils</div>
+    <button class="nav-item" onclick="switchSection('add-question',this)"><span>➕</span> Ajouter question</button>
+    <button class="nav-item" onclick="switchSection('import',this)"><span>📦</span> Import JSON</button>
+    <button class="nav-item" onclick="switchSection('security',this)"><span>🔒</span> Sécurité</button>
+    <button class="nav-item" onclick="switchSection('ia-examens',this)"><span>🤖</span> IA Analyse Examens</button>
+    <button class="nav-item" onclick="switchSection('payments',this)" id="nav-payments"><span>💳</span> Paiements <span class="nav-badge warn" id="payments-badge" style="display:none">0</span></button>
+    <button class="nav-item" onclick="switchSection('pay-config',this)"><span>⚙️</span> Config Paiement</button>
+
+    <div class="sidebar-footer">
+      <button class="btn-logout-sidebar" onclick="doLogout()">🚪 Déconnexion</button>
+    </div>
+  </aside>
+  <!-- Sidebar overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title" id="topbar-title">📊 Tableau de bord</div>
+      </div>
+      <div class="topbar-right">
+        <div class="admin-badge">🛡️ Admin</div>
+        <span id="topbar-email" style="font-size:.78rem;color:var(--g400)"></span>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <!-- ════ DASHBOARD ════ -->
+      <div class="section active" id="section-dashboard">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(21,101,192,.2)">👥</div><div class="stat-info"><div class="value" id="s-users">—</div><div class="label">Utilisateurs</div><div class="stat-delta up" id="s-users-active"></div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(0,229,255,.1)">📝</div><div class="stat-info"><div class="value" id="s-questions">—</div><div class="label">Questions</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(255,214,0,.12)">🎮</div><div class="stat-info"><div class="value" id="s-sessions">—</div><div class="label">Sessions quiz</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(0,200,83,.1)">⭐</div><div class="stat-info"><div class="value" id="s-avg">—</div><div class="label">Score moyen</div></div></div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-wrap">
+            <div class="chart-title">📚 Questions par matière</div>
+            <div class="chart-canvas-wrap"><canvas id="chart-matiere"></canvas></div>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-title">🎯 Questions par niveau</div>
+            <div class="chart-canvas-wrap"><canvas id="chart-niveau"></canvas></div>
+          </div>
+        </div>
+
+        <div class="activity-card">
+          <div class="activity-title">📈 Activité quiz — 30 derniers jours</div>
+          <div class="activity-canvas-wrap"><canvas id="chart-activity"></canvas></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="card" style="margin-bottom:0">
+            <div class="card-title"><span class="ct-icon">👥</span> Derniers inscrits</div>
+            <div class="table-wrap"><table><thead><tr><th>Email</th><th>Niveau</th><th>Score</th></tr></thead><tbody id="recent-users-table"></tbody></table></div>
+          </div>
+          <div class="card" style="margin-bottom:0">
+            <div class="card-title"><span class="ct-icon">🏆</span> Sessions récentes</div>
+            <div class="table-wrap"><table><thead><tr><th>Matière</th><th>Score</th><th>Date</th></tr></thead><tbody id="recent-scores-table"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ ANALYTICS ════ -->
+      <div class="section" id="section-analytics">
+        <div class="analytics-row">
+          <div class="kpi-card"><div class="kpi-label">Total quiz joués</div><div class="kpi-val" id="an-total-quiz">—</div><div class="kpi-sub">Toutes sessions confondues</div></div>
+          <div class="kpi-card"><div class="kpi-label">Users actifs (30j)</div><div class="kpi-val" id="an-active">—</div><div class="kpi-sub" id="an-active-pct"></div></div>
+          <div class="kpi-card"><div class="kpi-label">Score moyen global</div><div class="kpi-val" id="an-avg">—</div><div class="kpi-sub">pts / session</div></div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-wrap">
+            <div class="chart-title">📊 Sessions par matière</div>
+            <div class="chart-canvas-wrap"><canvas id="an-chart-mat"></canvas></div>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-title">🎓 Répartition des niveaux users</div>
+            <div class="chart-canvas-wrap"><canvas id="an-chart-niveau"></canvas></div>
+          </div>
+        </div>
+
+        <div class="activity-card">
+          <div class="activity-title">📅 Quiz joués par jour (30 derniers jours)</div>
+          <div class="activity-canvas-wrap"><canvas id="an-chart-daily"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ct-icon">🥇</span> Top 10 utilisateurs</div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Email</th><th>Niveau</th><th>Score</th><th>Streak</th></tr></thead>
+            <tbody id="an-top-users"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- ════ SIGNALEMENTS ════ -->
+      <div class="section" id="section-reports">
+        <div class="filters-bar">
+          <select class="form-select" id="rep-filter-status" onchange="loadReports()" style="width:auto">
+            <option value="all">Tous</option>
+            <option value="nouveau">🔴 Nouveaux</option>
+            <option value="résolu">✅ Résolus</option>
+          </select>
+          <button class="btn btn-ghost" onclick="loadReports()">🔄 Actualiser</button>
+          <div class="export-info" id="rep-info">Chargement…</div>
+        </div>
+        <div id="reports-list"></div>
+      </div>
+
+      <!-- ════ QUESTIONS ════ -->
+      <div class="section" id="section-questions">
+        <div class="filters-bar">
+          <input class="form-input" id="q-search" placeholder="🔍 Rechercher..." oninput="debounceQSearch()">
+          <select class="form-select" id="q-filter-mat" onchange="loadQuestions(1)">
+            <option value="">Toutes matières</option>
+            <option value="Maths">Maths</option><option value="Chimie">Chimie</option>
+            <option value="Physique">Physique</option><option value="SVT">SVT</option>
+            <option value="Philo">Philo</option><option value="Économie">Économie</option>
+            <option value="Sc. Sociales">Sc. Sociales</option>
+          </select>
+          <select class="form-select" id="q-filter-niv" onchange="loadQuestions(1)">
+            <option value="">Tous niveaux</option>
+            <option value="facile">Facile</option><option value="moyen">Moyen</option><option value="difficile">Difficile</option>
+          </select>
+          <span class="page-info" id="q-info"></span>
+          <button class="btn btn-primary" style="margin-left:auto" onclick="switchSection('add-question')">➕ Ajouter</button>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>ID</th><th>Matière</th><th>Niveau</th><th>Question</th><th>Rép.</th><th>Stats</th><th>Actions</th></tr></thead>
+          <tbody id="questions-table"></tbody></table>
+        </div>
+        <div class="pagination" id="q-pagination"></div>
+      </div>
+
+      <!-- ════ UTILISATEURS ════ -->
+      <div class="section" id="section-users">
+        <div class="filters-bar">
+          <input class="form-input" id="u-search" placeholder="🔍 Rechercher par email..." oninput="debounceUSearch()">
+          <select class="form-select" id="u-filter-niv" onchange="loadUsers(1)" style="width:auto">
+            <option value="">Tous niveaux</option>
+            <option value="debutant">Débutant</option><option value="intermediaire">Intermédiaire</option>
+            <option value="avance">Avancé</option><option value="expert">Expert</option>
+          </select>
+          <div class="export-bar" style="margin:0;margin-left:auto">
+            <button class="btn btn-success" onclick="exportCSV('users')">📥 Export Users CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>ID</th><th>Email</th><th>Niveau</th><th>Score</th><th>Streak</th><th>Inscrit le</th><th>Actions</th></tr></thead>
+          <tbody id="users-table"></tbody></table>
+        </div>
+        <div class="pagination" id="u-pagination"></div>
+        <div class="page-info" id="u-info" style="text-align:center;margin-top:8px"></div>
+      </div>
+
+      <!-- ════ SCORES ════ -->
+      <div class="section" id="section-scores">
+        <div class="filters-bar">
+          <select class="form-select" id="sc-filter-mat" onchange="loadScores(1)" style="width:auto">
+            <option value="">Toutes matières</option>
+            <option value="Maths">Maths</option><option value="Chimie">Chimie</option>
+            <option value="Physique">Physique</option><option value="SVT">SVT</option>
+            <option value="Philo">Philo</option><option value="Économie">Économie</option>
+            <option value="Sc. Sociales">Sc. Sociales</option>
+          </select>
+          <div style="margin-left:auto"><button class="btn btn-success" onclick="exportCSV('scores')">📥 Export Scores CSV</button></div>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>User</th><th>Matière</th><th>Score</th><th>Correct/Total</th><th>Temps</th><th>Date</th></tr></thead>
+          <tbody id="scores-table"></tbody></table>
+        </div>
+        <div class="pagination" id="sc-pagination"></div>
+      </div>
+
+      <!-- ════ ADD QUESTION ════ -->
+      <div class="section" id="section-add-question">
+        <div class="card" style="max-width:700px">
+          <div class="card-title"><span class="ct-icon">➕</span> Nouvelle question</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Matière</label>
+              <select class="form-select" id="add-matiere">
+                <option value="Maths">📐 Maths</option><option value="Chimie">⚗️ Chimie</option>
+                <option value="Physique">⚛️ Physique</option><option value="SVT">🌿 SVT</option>
+                <option value="Philo">🧠 Philo</option><option value="Économie">💰 Économie</option>
+                <option value="Sc. Sociales">🌍 Sc. Sociales</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Niveau</label>
+              <select class="form-select" id="add-niveau">
+                <option value="facile">🟢 Facile</option>
+                <option value="moyen">🟡 Moyen</option>
+                <option value="difficile">🔴 Difficile</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Question</label>
+            <textarea class="form-textarea" id="add-question" placeholder="Saisir la question…"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Choix A</label><input class="form-input" id="add-c1" placeholder="Choix 1"></div>
+            <div class="form-group"><label class="form-label">Choix B</label><input class="form-input" id="add-c2" placeholder="Choix 2"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Choix C</label><input class="form-input" id="add-c3" placeholder="Choix 3"></div>
+            <div class="form-group"><label class="form-label">Choix D</label><input class="form-input" id="add-c4" placeholder="Choix 4"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bonne réponse</label>
+            <select class="form-select" id="add-reponse">
+              <option value="1">A — Choix 1</option><option value="2">B — Choix 2</option>
+              <option value="3">C — Choix 3</option><option value="4">D — Choix 4</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Explication</label>
+            <textarea class="form-textarea" id="add-explication" placeholder="Explication détaillée…"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitAddQuestion()">💾 Ajouter la question</button>
+        </div>
+      </div>
+
+      <!-- ════ IMPORT JSON ════ -->
+      <div class="section" id="section-import">
+
+        <!-- ── PROMPT MODÈLE ── -->
+        <div class="card" style="max-width:860px;border:1px solid rgba(0,229,255,.2);background:rgba(0,229,255,.04)">
+          <div class="card-title" style="color:var(--accent)">
+            <span class="ct-icon">🤖</span> Prompt IA — Modèle à copier-coller
+            <button onclick="copyPrompt()" style="margin-left:auto;padding:5px 14px;border-radius:8px;background:rgba(0,229,255,.15);border:1px solid rgba(0,229,255,.3);color:var(--accent);font-size:.75rem;cursor:pointer;font-weight:600">📋 Copier le prompt</button>
+          </div>
+
+          <!-- Description du format -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+            <div style="background:rgba(0,0,0,.25);border-radius:10px;padding:14px">
+              <div style="font-size:.72rem;font-weight:700;color:var(--accent2);margin-bottom:8px;letter-spacing:.5px">📋 CHAMPS OBLIGATOIRES</div>
+              <div style="font-size:.78rem;line-height:2;font-family:monospace">
+                <span style="color:var(--accent)">matiere</span> <span style="color:var(--g400)">→ voir liste ci-contre</span><br>
+                <span style="color:var(--accent)">niveau</span> <span style="color:var(--g400)">→ facile | moyen | difficile</span><br>
+                <span style="color:var(--accent)">question</span> <span style="color:var(--g400)">→ texte de la question</span><br>
+                <span style="color:var(--accent)">choix1</span> <span style="color:var(--g400)">→ choix A (mauvais)</span><br>
+                <span style="color:var(--accent)">choix2</span> <span style="color:var(--g400)">→ choix B (mauvais)</span><br>
+                <span style="color:var(--accent)">choix3</span> <span style="color:var(--g400)">→ choix C (mauvais)</span><br>
+                <span style="color:var(--accent)">choix4</span> <span style="color:var(--g400)">→ choix D (mauvais)</span><br>
+                <span style="color:var(--ok);font-weight:700">bonne_reponse</span> <span style="color:var(--g400)">→ texte EXACT d'un choix</span><br>
+                <span style="color:var(--accent)">explication</span> <span style="color:var(--g400)">→ explication longue</span>
+              </div>
+            </div>
+            <div style="background:rgba(0,0,0,.25);border-radius:10px;padding:14px">
+              <div style="font-size:.72rem;font-weight:700;color:var(--accent2);margin-bottom:8px;letter-spacing:.5px">🏷️ MATIÈRES VALIDES</div>
+              <div style="font-size:.78rem;line-height:1.9;font-family:monospace">
+                <span style="color:#60B8FF">Maths</span><br>
+                <span style="color:#60B8FF">Chimie</span><br>
+                <span style="color:#60B8FF">Physique</span><br>
+                <span style="color:#60B8FF">SVT</span><br>
+                <span style="color:#60B8FF">Philo</span><br>
+                <span style="color:#60B8FF">Économie</span><br>
+                <span style="color:#60B8FF">Sc. Sociales</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Règles importantes -->
+          <div style="background:rgba(255,61,87,.07);border:1px solid rgba(255,61,87,.2);border-radius:10px;padding:12px;margin-bottom:16px">
+            <div style="font-size:.72rem;font-weight:700;color:var(--err);margin-bottom:6px;letter-spacing:.5px">🚫 RÈGLES STRICTES</div>
+            <div style="font-size:.78rem;color:var(--g300);line-height:1.8">
+              • <strong>bonne_reponse</strong> doit être le <strong>texte exact</strong> de l'un des 4 choix (copier-coller)<br>
+              • Les 4 choix doivent être <strong>différents</strong> et <strong>non vides</strong><br>
+              • La <strong>matière</strong> doit être exactement l'une des valeurs listées ci-dessus<br>
+              • Ne pas mettre la bonne réponse toujours en choix2 — <strong>varier sa position</strong><br>
+              • L'<strong>explication</strong> doit être courte et pédagogique (1-2 phrases max)
+            </div>
+          </div>
+
+          <!-- Prompt à copier -->
+          <div style="font-size:.72rem;font-weight:700;color:var(--g400);margin-bottom:6px;letter-spacing:.5px">📝 PROMPT À COPIER DANS TON IA (ChatGPT, Claude, Gemini…)</div>
+          <div id="prompt-box" style="background:#060F1E;border:1px solid rgba(0,229,255,.15);border-radius:10px;padding:16px;font-family:monospace;font-size:.75rem;line-height:1.7;color:#A8C8FF;white-space:pre-wrap;max-height:320px;overflow-y:auto">Génère <span style="color:var(--accent2)">N</span> questions de QCM pour un quiz de révision du baccalauréat haïtien.
+Matière : <span style="color:var(--accent2)">[MATIÈRE]</span>
+Niveau : <span style="color:var(--accent2)">[facile / moyen / difficile]</span>
+
+Retourne UNIQUEMENT un tableau JSON valide, sans texte avant ou après, sans balises markdown.
+Chaque objet doit respecter EXACTEMENT ce schéma :
+
+[
+  {
+    "matiere": "<valeur exacte parmi : Maths, Chimie, Physique, SVT, Philo, Économie, Sc. Sociales>",
+    "niveau": "<facile | moyen | difficile>",
+    "question": "<texte de la question>",
+    "choix1": "<mauvais choix A>",
+    "choix2": "<mauvais choix B>",
+    "choix3": "<mauvais choix C>",
+    "choix4": "<mauvais choix D>",
+    "bonne_reponse": "<copier-coller EXACTEMENT le texte du bon choix parmi choix1/2/3/4>",
+    "explication": "<1-2 phrases pédagogiques expliquant la bonne réponse>"
+  }
+]
+
+RÈGLES IMPÉRATIVES :
+1. bonne_reponse doit être une copie exacte de l'un des 4 choix (même orthographe, même casse)
+2. Varier la position de la bonne réponse (pas toujours choix2)
+3. Les choix doivent être plausibles mais un seul correct
+4. Pas de numérotation dans bonne_reponse (pas "2" ou "B", mais le texte complet)
+5. Pas de balises ``\`json``\` ni de texte explicatif — seulement le tableau JSON pur</div>
+
+          <div style="margin-top:10px;font-size:.76rem;color:var(--g400)">
+            💡 Remplace <span style="color:var(--accent2)">N</span>, <span style="color:var(--accent2)">[MATIÈRE]</span> et le niveau selon tes besoins, puis colle la réponse de l'IA dans la zone ci-dessous.
+          </div>
+        </div>
+
+        <!-- ── ZONE D'IMPORT ── -->
+        <div class="card" style="max-width:860px">
+          <div class="card-title"><span class="ct-icon">📦</span> Coller le JSON généré ici</div>
+          <div class="form-group">
+            <label class="form-label">JSON des questions (tableau [])</label>
+            <textarea class="form-textarea" id="import-json" style="min-height:220px;font-family:monospace;font-size:.8rem" placeholder='Colle ici le JSON généré par l&apos;IA…'></textarea>
+          </div>
+          <div style="background:rgba(255,214,0,.07);border:1px solid rgba(255,214,0,.2);border-radius:10px;padding:12px;margin-bottom:16px">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;color:var(--accent2);margin-bottom:4px">⚠️ Fonctionnement en 2 étapes</div>
+            <div style="font-size:.8rem;color:var(--g300);line-height:1.6">
+              <strong>1.</strong> Clique <em>Valider</em> → rapport d'erreurs + prévisualisation affichés<br>
+              <strong>2.</strong> Si tout est OK → clique <em>Confirmer l'import</em>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-success" onclick="importJSON()">🔍 Valider le JSON</button>
+            <button class="btn btn-ghost" onclick="document.getElementById('import-json').value='';document.getElementById('import-result').innerHTML=''">🗑️ Vider</button>
+          </div>
+          <div id="import-result" style="margin-top:16px;font-size:.85rem"></div>
+        </div>
+      </div>
+
+      <!-- ════ SÉCURITÉ ════ -->
+      <div class="section" id="section-security">
+        <div class="card" style="max-width:700px">
+          <div class="card-title"><span class="ct-icon">🔒</span> Configuration sécurité</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <button class="btn btn-warning" onclick="runSecuritySetup()">🔐 Migrer SPREADSHEET_ID vers PropertiesService</button>
+            <button class="btn btn-warning" onclick="runPurge()">🧹 Purger les sessions expirées</button>
+            <button class="btn btn-warning" onclick="runPurgeVerif()">📧 Purger les tokens email expirés</button>
+            <button class="btn btn-warning" onclick="runInitLeitner()">🧠 Initialiser feuille Leitner</button>
+            <button class="btn btn-warning" onclick="runInstallReminder()">🔔 Installer trigger rappel quotidien</button>
+          </div>
+          <div id="security-log" style="margin-top:18px;font-family:monospace;font-size:.78rem;color:var(--g300);background:rgba(0,0,0,.3);border-radius:10px;padding:14px;min-height:60px;line-height:1.8"></div>
+        </div>
+
+        <div class="card" style="max-width:700px;margin-top:0">
+          <div class="card-title"><span class="ct-icon">🗑️</span> Suppression RGPD — Données utilisateur</div>
+          <p style="font-size:.84rem;color:var(--g400);margin-bottom:14px;line-height:1.6">Supprime définitivement toutes les données d'un utilisateur (Users, Scores, Erreurs, Sessions, Leitner).</p>
+          <div class="form-group">
+            <label class="form-label">ID ou Email de l'utilisateur</label>
+            <input class="form-input" id="rgpd-target" placeholder="user_id ou email@...">
+          </div>
+          <button class="btn btn-danger" onclick="confirmRGPD()">🗑️ Supprimer toutes les données</button>
+        </div>
+
+        <div class="card" style="max-width:700px;margin-top:0">
+          <div class="card-title"><span class="ct-icon">🗑️</span> Supprimer les questions par matière</div>
+          <p style="font-size:.84rem;color:var(--g400);margin-bottom:14px;line-height:1.6">
+            Supprime toutes les questions d'une matière spécifique. Cette action est irréversible.
+          </p>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Matière</label>
+              <select class="form-select" id="del-matiere-select">
+                <option value="">— Choisir une matière —</option>
+                <option value="Maths">📐 Maths</option>
+                <option value="Chimie">⚗️ Chimie</option>
+                <option value="Physique">⚛️ Physique</option>
+                <option value="SVT">🌿 SVT</option>
+                <option value="Philo">🧠 Philo</option>
+                <option value="Économie">💰 Économie</option>
+                <option value="Sc. Sociales">🌍 Sc. Sociales</option>
+              </select>
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end">
+              <button class="btn btn-ghost" onclick="countQuestionsByMatiere()" style="width:100%">🔢 Compter</button>
+            </div>
+          </div>
+          <div id="del-matiere-count" style="font-size:.84rem;color:var(--accent);margin-bottom:14px;min-height:20px"></div>
+          <button class="btn btn-danger" onclick="confirmDeleteMatiere()">🗑️ Supprimer toutes ces questions</button>
+        </div>
+      </div>
+
+      <!-- ════ CONFIG PAIEMENT ════ -->
+      <div class="section" id="section-pay-config">
+        <div class="card" id="free-mode-card" style="margin-bottom:20px">
+          <div class="card-title"><span class="ct-icon">🔓</span> Mode d'accès</div>
+          <p style="font-size:.82rem;color:var(--g400);margin-bottom:16px">En mode gratuit, tous les utilisateurs ont l'accès PRO complet sans payer — utile pour un lancement ou une promo. Le statut fondateur et l'historique des paiements ne sont pas affectés : tu peux redésactiver à tout moment.</p>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+            <span id="free-mode-status" style="font-weight:800;padding:6px 14px;border-radius:100px;font-size:.8rem">…</span>
+            <button class="btn btn-primary" id="btn-free-mode-on" onclick="setFreeModeAdmin(true)" style="padding:8px 18px">🆓 Activer le mode gratuit</button>
+            <button class="btn btn-ghost" id="btn-free-mode-off" onclick="setFreeModeAdmin(false)" style="padding:8px 18px">💳 Repasser en mode payant</button>
+          </div>
+          <div id="free-mode-msg" style="margin-top:10px;font-size:.82rem;display:none"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="ct-icon">⚙️</span> Numéros de paiement</div>
+          <p style="font-size:.82rem;color:var(--g400);margin-bottom:20px">Ces numéros s'affichent aux utilisateurs quand ils veulent passer PRO.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+            <div>
+              <label class="form-label">📱 Numéro MonCash</label>
+              <input class="form-input" id="cfg-moncash-num" placeholder="+509 XX XX XX XX" style="margin-bottom:8px">
+              <label class="form-label">Nom affiché MonCash</label>
+              <input class="form-input" id="cfg-moncash-name" placeholder="MonCash" value="MonCash">
+            </div>
+            <div>
+              <label class="form-label">💳 Numéro NatCash</label>
+              <input class="form-input" id="cfg-natcash-num" placeholder="+509 XX XX XX XX" style="margin-bottom:8px">
+              <label class="form-label">Nom affiché NatCash</label>
+              <input class="form-input" id="cfg-natcash-name" placeholder="NatCash" value="NatCash">
+            </div>
+          </div>
+          <div style="max-width:240px;margin-bottom:24px">
+            <label class="form-label">💰 Prix PRO (HTG)</label>
+            <input class="form-input" id="cfg-price" type="number" placeholder="250" value="250">
+          </div>
+          <button class="btn btn-primary" onclick="savePayConfig()" style="min-width:160px">💾 Sauvegarder</button>
+          <div id="cfg-msg" style="margin-top:10px;font-size:.82rem;display:none"></div>
+        </div>
+      </div>
+
+      <!-- VIDÉOTHÈQUE -->
+<div class="section" id="section-videos">
+  <div class="card">
+    <div class="card-title"><span class="ct-icon">🎬</span> Ajouter une vidéo YouTube</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Titre</label><input class="form-input" id="vid-title" maxlength="160"></div>
+      <div class="form-group"><label class="form-label">Lien YouTube</label><input class="form-input" id="vid-url" type="url" placeholder="youtube.com/watch, youtu.be ou Shorts"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" id="vid-description" maxlength="4000"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Matière</label><select class="form-select" id="vid-subject"><option>SVT</option><option>Chimie</option><option>Physique</option><option>Mathématiques</option><option>Philosophie</option><option>Sciences sociales</option><option>Économie</option><option>Littérature</option></select></div>
+      <div class="form-group"><label class="form-label">Série</label><select class="form-select" id="vid-series"><option>SVT</option><option>SMP</option><option>SES</option><option>LLA</option></select></div>
+      <div class="form-group"><label class="form-label">Type</label><select class="form-select" id="vid-type"><option>Cours complet</option><option>Explication de chapitre</option><option>Exercice corrigé</option><option>Résumé</option><option>Préparation aux examens</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Chapitre</label><input class="form-input" id="vid-chapter" maxlength="160"></div>
+      <div class="form-group"><label class="form-label">Durée en secondes (facultatif)</label><input class="form-input" id="vid-duration" type="number" min="0" max="86400"></div>
+      <div class="form-group"><label class="form-label">Ordre</label><input class="form-input" id="vid-order" type="number" min="0" value="0"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:16px"><input id="vid-featured" type="checkbox"> Mettre en vedette</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="saveVideoAdmin('DRAFT')">💾 Enregistrer en brouillon</button><button class="btn btn-primary" onclick="saveVideoAdmin('PUBLISHED')">🌐 Publier</button><button class="btn btn-ghost" onclick="previewVideoAdmin()">▶ Prévisualiser</button></div>
+    <p id="vid-admin-message" role="status" style="margin-top:12px;color:var(--g400)"></p>
+  </div>
+  <div class="card"><div class="card-title">📚 Vidéos et brouillons</div><div id="vid-admin-list">Chargement…</div></div>
+  <div class="card">
+    <div class="card-title">📤 Importer un fichier vidéo</div>
+    <p style="color:var(--g400);margin-bottom:12px">MP4 ou WebM · téléversement chiffré reprenable. Le fichier va directement vers Cloudflare Stream; il ne transite pas par Google Sheets ni par Apps Script.</p>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Titre</label><input class="form-input" id="vid-upload-title" maxlength="160"></div>
+      <div class="form-group"><label class="form-label">Fichier MP4/WebM</label><input class="form-input" id="vid-file" type="file" accept=".mp4,video/mp4,.webm,video/webm" onchange="showVideoFileInfo()"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Matière</label><select class="form-select" id="vid-upload-subject"><option>SVT</option><option>Chimie</option><option>Physique</option><option>Mathématiques</option><option>Philosophie</option><option>Sciences sociales</option><option>Économie</option><option>Littérature</option></select></div>
+      <div class="form-group"><label class="form-label">Série</label><select class="form-select" id="vid-upload-series"><option>SVT</option><option>SMP</option><option>SES</option><option>LLA</option></select></div>
+      <div class="form-group"><label class="form-label">Type</label><select class="form-select" id="vid-upload-type"><option>Cours complet</option><option>Explication de chapitre</option><option>Exercice corrigé</option><option>Résumé</option><option>Préparation aux examens</option></select></div>
+    </div>
+    <div class="form-row"><div class="form-group"><label class="form-label">Chapitre</label><input class="form-input" id="vid-upload-chapter" maxlength="160"></div><div class="form-group"><label class="form-label">Description</label><input class="form-input" id="vid-upload-description" maxlength="1000"></div></div>
+    <div id="vid-file-info" style="font-size:.82rem;color:var(--g400);margin-bottom:10px"></div>
+    <progress id="vid-upload-progress" max="100" value="0" style="display:none;width:100%;height:12px"></progress>
+    <div id="vid-upload-message" role="status" style="margin:10px 0;color:var(--g400)"></div>
+    <button class="btn btn-primary" id="vid-upload-button" onclick="startVideoUpload()">⬆️ Téléverser et enregistrer en brouillon</button>
+    <button class="btn btn-danger" id="vid-upload-cancel" onclick="cancelVideoUploadAdmin()" style="display:none">Annuler le téléversement</button>
+  </div>
+</div>
+
+      <!-- ════ PAIEMENTS ════ -->
+      <div class="section" id="section-payments">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px">
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(255,179,0,.12)">⏳</div><div class="stat-info"><div class="value" id="pay-stat-pending" style="color:var(--warn)">-</div><div class="label">En attente</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(0,200,83,.1)">✅</div><div class="stat-info"><div class="value" id="pay-stat-approved" style="color:var(--ok)">-</div><div class="label">Approuvés</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(156,111,255,.12)">💰</div><div class="stat-info"><div class="value" id="pay-stat-revenue" style="color:var(--purple)">-</div><div class="label">HTG total</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="ct-icon">💳</span> Demandes de paiement
+            <div style="margin-left:auto;display:flex;gap:8px">
+              <button onclick="filterPayments('pending')"  id="ptab-pending"  class="btn btn-primary active-pay-tab" style="padding:5px 14px;font-size:.75rem;border-radius:8px">⏳ En attente</button>
+              <button onclick="filterPayments('approved')" id="ptab-approved" class="btn btn-ghost" style="padding:5px 14px;font-size:.75rem;border-radius:8px">✅ Approuvés</button>
+              <button onclick="filterPayments('rejected')" id="ptab-rejected" class="btn btn-ghost" style="padding:5px 14px;font-size:.75rem;border-radius:8px">❌ Rejetés</button>
+              <button onclick="filterPayments('all')"      id="ptab-all"      class="btn btn-ghost" style="padding:5px 14px;font-size:.75rem;border-radius:8px">📋 Tous</button>
+              <button onclick="loadAdminPayments()" style="padding:5px 10px;border-radius:8px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2);color:var(--accent);cursor:pointer;font-size:.9rem">🔄</button>
+            </div>
+          </div>
+          <div id="pay-list"><div style="text-align:center;color:var(--g400);padding:32px">Chargement...</div></div>
+        </div>
+      </div>
+
+    </div><!-- /page-body -->
+</div><!-- /layout -->
+
+<!-- ═══ MODAL ÉDITION QUESTION ═══ -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">✏️ Modifier la question <button class="modal-close" onclick="closeModal('edit-modal')">✕</button></div>
+    <input type="hidden" id="edit-id">
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Matière</label><select class="form-select" id="edit-matiere"><option value="Maths">Maths</option><option value="Chimie">Chimie</option><option value="Physique">Physique</option><option value="SVT">SVT</option><option value="Philo">Philo</option><option value="Économie">Économie</option><option value="Sc. Sociales">Sc. Sociales</option></select></div>
+      <div class="form-group"><label class="form-label">Niveau</label><select class="form-select" id="edit-niveau"><option value="facile">Facile</option><option value="moyen">Moyen</option><option value="difficile">Difficile</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Question</label><textarea class="form-textarea" id="edit-question"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Choix A</label><input class="form-input" id="edit-c1"></div>
+      <div class="form-group"><label class="form-label">Choix B</label><input class="form-input" id="edit-c2"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Choix C</label><input class="form-input" id="edit-c3"></div>
+      <div class="form-group"><label class="form-label">Choix D</label><input class="form-input" id="edit-c4"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Bonne réponse</label><select class="form-select" id="edit-reponse"><option value="1">A</option><option value="2">B</option><option value="3">C</option><option value="4">D</option></select></div>
+    <div class="form-group"><label class="form-label">Explication</label><textarea class="form-textarea" id="edit-explication"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('edit-modal')">Annuler</button>
+      <button class="btn btn-primary" onclick="submitEditQuestion()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL PROFIL USER ═══ -->
+<div class="modal-overlay" id="user-profile-modal">
+  <div class="modal modal-lg">
+    <div class="modal-title">👤 Profil utilisateur <button class="modal-close" onclick="closeModal('user-profile-modal')">✕</button></div>
+    <div id="user-profile-content"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('user-profile-modal')">Fermer</button>
+      <button class="btn btn-warning" id="up-reset-btn">🔑 Reset mot de passe</button>
+      <button class="btn btn-danger" id="up-delete-btn">🗑️ Supprimer (RGPD)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL RESET MDP ═══ -->
+<div class="modal-overlay" id="reset-pwd-modal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title" style="font-size:1rem">🔑 Réinitialiser le mot de passe <button class="modal-close" onclick="closeModal('reset-pwd-modal')">✕</button></div>
+    <input type="hidden" id="reset-user-id">
+    <div class="form-group"><label class="form-label">Nouveau mot de passe</label><input type="text" class="form-input" id="new-password" placeholder="Nouveau mot de passe"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reset-pwd-modal')">Annuler</button>
+      <button class="btn btn-primary" onclick="submitResetPassword()">🔑 Réinitialiser</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL PREUVE PAIEMENT ═══ -->
+<div class="proof-modal" id="proof-modal" onclick="closeProofModal()">
+  <button class="proof-modal-close" onclick="closeProofModal()">✕</button>
+  <img id="proof-modal-img" src="" alt="Preuve de paiement">
+</div>
+
+<!-- ═══ MODAL CONFIRM ═══ -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-title" style="font-size:1rem">⚠️ Confirmer <button class="modal-close" onclick="closeModal('confirm-modal')">✕</button></div>
+    <p id="confirm-text" style="color:var(--g300);margin-bottom:8px;line-height:1.6"></p>
+    <p style="font-size:.8rem;color:var(--err)">⚠️ Cette action est irréversible.</p>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('confirm-modal')">Annuler</button>
+      <button class="btn btn-danger" id="confirm-btn">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+//  ÉTAT GLOBAL
+// ════════════════════════════════════════════════════
+const State = {
+  adminToken: null,
+  _pendingReportRow: null,
+  qPage:1, uPage:1, scPage:1,
+  charts:{},
+};
+
+const MATIERE_COLORS = {
+  Maths:'#1E88E5',SVT:'#00C853',Chimie:'#FFB300',Physique:'#00E5FF',
+  Philo:'#9C6FFF','Économie':'#FFD600','Sc. Sociales':'#FF7043'
+};
+const NIVEAU_COLORS = {facile:'#00C853',moyen:'#64B5F6',difficile:'#FF3D57'};
+
+// ════════════════════════════════════════════════════
+//  UI HELPERS
+// ════════════════════════════════════════════════════
+function showLoader(){ document.getElementById('loader').classList.add('show'); }
+function hideLoader(){ document.getElementById('loader').classList.remove('show'); }
+let _toastT;
+function showToast(msg, type){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast show ' + (type||'');
+  clearTimeout(_toastT); _toastT = setTimeout(()=>el.classList.remove('show'), 3200);
+}
+function escHTML(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(s){ return String(s||'').replace(/'/g,'&#39;').replace(/"/g,'&quot;'); }
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function secLog(msg){ const el=document.getElementById('security-log'); if(el)el.innerHTML+=msg+'<br>'; }
+function destroyChart(key){ if(State.charts[key]){ State.charts[key].destroy(); delete State.charts[key]; } }
+
+// ════════════════════════════════════════════════════
+//  SESSION PERSISTENCE
+// ════════════════════════════════════════════════════
+const SESSION_KEY   = 'baccpro_admin_token';
+const SESSION_EMAIL = 'baccpro_admin_email';
+
+function _saveSession(token, email){
+  try { sessionStorage.setItem(SESSION_KEY, token); sessionStorage.setItem(SESSION_EMAIL, email); } catch(e){}
+}
+function _clearSession(){
+  try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_EMAIL); } catch(e){}
+}
+function _getSavedSession(){
+  try { return { token: sessionStorage.getItem(SESSION_KEY), email: sessionStorage.getItem(SESSION_EMAIL) }; } catch(e){ return {token:null,email:null}; }
+}
+
+function _applyLogin(token, email){
+  State.adminToken = token;
+  document.getElementById('page-login').style.display = 'none';
+  document.getElementById('admin-layout').style.display = 'flex';
+  document.getElementById('topbar-email').textContent = email || '';
+  loadDashboard();
+  checkReportsBadge();
+}
+
+// Au chargement de la page : vérifier si une session existe déjà
+document.addEventListener('DOMContentLoaded', function(){
+  const saved = _getSavedSession();
+  if(!saved.token) return;
+  showLoader();
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideLoader();
+      if(res && res.success && res.user && (res.user.role === 'admin' || res.user.role === 'superadmin')){
+        console.log('[ADMIN] ✅ Session restaurée automatiquement');
+        _applyLogin(saved.token, saved.email || res.user.email || '');
+      } else {
+        console.warn('[ADMIN] Session expirée ou non-admin — reconnexion requise');
+        _clearSession();
+      }
+    })
+    .withFailureHandler(function(){
+      hideLoader();
+      _clearSession();
+    })
+    .validateSession(saved.token);
+});
+
+// ════════════════════════════════════════════════════
+//  LOGIN
+// ════════════════════════════════════════════════════
+function doAdminLogin(){
+  const email = document.getElementById('admin-email').value.trim();
+  const pass  = document.getElementById('admin-pass').value;
+  const errEl = document.getElementById('login-error');
+  if(!email||!pass){ errEl.textContent='Remplis tous les champs.'; errEl.style.display='block'; return; }
+  console.log('[ADMIN] Tentative de connexion pour :', email);
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(res.success){
+        console.log('[ADMIN] ✅ Connexion réussie — token obtenu');
+        _saveSession(res.token, email);
+        _applyLogin(res.token, email);
+      } else {
+        console.warn('[ADMIN] ❌ Connexion refusée :', res.message);
+        errEl.textContent = res.message||'Accès refusé.';
+        errEl.style.display='block';
+      }
+    })
+    .withFailureHandler(e=>{ hideLoader(); console.error('[ADMIN] ❌ Erreur login :', e.message); errEl.textContent='Erreur: '+e.message; errEl.style.display='block'; })
+    .adminLogin(email, pass);
+}
+
+function doLogout(){
+  _clearSession();
+  State.adminToken=null;
+  document.getElementById('admin-layout').style.display='none';
+  document.getElementById('page-login').style.display='flex';
+  document.getElementById('admin-email').value='';
+  document.getElementById('admin-pass').value='';
+}
+
+// ════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════
+const sectionTitles = {
+  dashboard:'📊 Tableau de bord', videos:'🎬 Vidéothèque', analytics:'📈 Analytics avancé',
+  reports:'⚠️ Signalements', questions:'📝 Questions',
+  users:'👥 Utilisateurs', scores:'🏆 Scores',
+  'add-question':'➕ Ajouter une question', import:'📦 Import JSON',
+  security:'🔒 Sécurité & Outils',
+  techniques:'🎯 Techniques d\'examen',
+  'ia-examens':'🤖 IA Analyse Examens',
+  payments:'💳 Gestion des Paiements',
+  'pay-config':'⚙️ Configuration Paiement',
+};
+function switchSection(id, btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  const sec=document.getElementById('section-'+id);
+  if(sec) sec.classList.add('active');
+  if(btn) btn.classList.add('active');
+  document.getElementById('topbar-title').textContent = sectionTitles[id]||id;
+  if(!State.adminToken) return; // garde : pas de token, pas d'appel GAS
+  if(id==='videos')     loadAdminVideos();
+  if(id==='payments')   loadAdminPayments();
+  if(id==='questions')  loadQuestions(1);
+  if(id==='users')      loadUsers(1);
+  if(id==='scores')     loadScores(1);
+  if(id==='analytics')  loadAnalytics();
+  if(id==='reports')    loadReports();
+  if(id==='ia-examens') IAEX.init();
+  if(id==='pay-config') loadPayConfig();
+  closeSidebar();
+}
+
+function toggleSidebar(){
+  const sb = document.getElementById('sidebar');
+  const ov = document.getElementById('sidebar-overlay');
+  const open = sb.classList.toggle('open');
+  if(ov) ov.classList.toggle('show', open);
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  const ov = document.getElementById('sidebar-overlay');
+  if(ov) ov.classList.remove('show');
+}
+
+// ════════════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════════════
+function loadDashboard(){
+  console.log('[DASHBOARD] Chargement des statistiques…');
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(!res.success){ console.error('[DASHBOARD] ❌ Erreur :', res.message); showToast('Erreur dashboard: '+res.message,'error'); return; }
+      console.log('[DASHBOARD] ✅ Stats reçues — Users:', res.stats.totalUsers, '| Questions:', res.stats.totalQuestions, '| Sessions:', res.stats.totalSessions);
+      const s = res.stats;
+      document.getElementById('s-users').textContent     = s.totalUsers;
+      document.getElementById('s-questions').textContent = s.totalQuestions;
+      document.getElementById('s-sessions').textContent  = s.totalSessions;
+      document.getElementById('s-avg').textContent       = s.avgScore+' pts';
+      const actEl = document.getElementById('s-users-active');
+      if(actEl && s.activeUsers!=null) actEl.textContent = '▲ '+s.activeUsers+' actifs (30j)';
+      _renderChartDonut('chart-matiere', Object.keys(s.qByMatiere||{}), Object.values(s.qByMatiere||{}), Object.keys(s.qByMatiere||{}).map(k=>MATIERE_COLORS[k]||'#9BABBF'));
+      _renderChartDonut('chart-niveau', Object.keys(s.qByNiveau||{}), Object.values(s.qByNiveau||{}), Object.keys(s.qByNiveau||{}).map(k=>NIVEAU_COLORS[k]||'#9BABBF'));
+      _renderActivityChart('chart-activity', s.byDay||{});
+      _renderRecentUsers(s.recentUsers||[]);
+      _renderRecentScores(s.recentScores||[]);
+    })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    .getAdminStats(State.adminToken);
+}
+
+function _renderRecentUsers(users){
+  const tb = document.getElementById('recent-users-table');
+  if(!users.length){ tb.innerHTML='<tr class="empty-row"><td colspan="3">Aucun utilisateur</td></tr>'; return; }
+  tb.innerHTML = users.map(u=>`<tr><td class="td-email">${escHTML(u.email)}</td><td><span class="badge badge-${u.niveau}">${u.niveau}</span></td><td><strong>${u.score}</strong> pts</td></tr>`).join('');
+}
+function _renderRecentScores(scores){
+  const tb = document.getElementById('recent-scores-table');
+  if(!scores.length){ tb.innerHTML='<tr class="empty-row"><td colspan="3">Aucune session</td></tr>'; return; }
+  tb.innerHTML = scores.map(s=>`<tr><td><span class="mat-badge mat-${s.matiere}">${s.matiere}</span></td><td><strong style="color:var(--accent)">${s.score}</strong></td><td style="color:var(--g400);font-size:.76rem">${String(s.date||'').substring(0,10)}</td></tr>`).join('');
+}
+
+// ════════════════════════════════════════════════════
+//  ANALYTICS
+// ════════════════════════════════════════════════════
+function loadAnalytics(){
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(!res.success){ showToast('Erreur analytics: '+res.message,'error'); return; }
+      const a = res.analytics;
+      document.getElementById('an-total-quiz').textContent = a.totalQuiz||0;
+      document.getElementById('an-active').textContent     = a.activeUsers||0;
+      const pct = a.totalUsers ? Math.round(a.activeUsers/a.totalUsers*100) : 0;
+      document.getElementById('an-active-pct').textContent = pct+'% des users';
+      document.getElementById('an-avg').textContent        = (a.avgScore||0)+' pts';
+
+      // Chart sessions par matière (bar)
+      const mats = Object.keys(a.byMatiere||{});
+      const matVals = mats.map(m=>a.byMatiere[m].count||0);
+      _renderChartBar('an-chart-mat', mats, matVals, mats.map(m=>MATIERE_COLORS[m]||'#9BABBF'));
+
+      // Chart niveaux users (donut)
+      const nk = Object.keys(a.niveauxCount||{});
+      const nv = Object.values(a.niveauxCount||{});
+      _renderChartDonut('an-chart-niveau', nk, nv, nk.map(k=>NIVEAU_COLORS[k]||'#9BABBF'));
+
+      // Activity chart daily
+      _renderActivityChart('an-chart-daily', a.byDay||{});
+
+      // Top users table
+      const tb = document.getElementById('an-top-users');
+      if(!a.topUsers||!a.topUsers.length){ tb.innerHTML='<tr class="empty-row"><td colspan="5">Aucun utilisateur</td></tr>'; }
+      else tb.innerHTML = a.topUsers.map((u,i)=>`
+        <tr>
+          <td><strong style="color:${i<3?'var(--accent2)':'var(--g400)'}">${i+1}</strong></td>
+          <td class="td-email">${escHTML(u.email)}</td>
+          <td><span class="badge badge-${u.niveau}">${u.niveau}</span></td>
+          <td><strong style="color:var(--accent)">${u.score}</strong> pts</td>
+          <td>${u.streak||0} 🔥</td>
+        </tr>`).join('');
+    })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    .getAdminAnalytics({}, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════
+//  SIGNALEMENTS
+// ════════════════════════════════════════════════════
+function checkReportsBadge(){
+  google.script.run
+    .withSuccessHandler(res=>{
+      if(!res.success) return;
+      const nb = (res.reports||[]).filter(r=>r.statut==='nouveau').length;
+      const badge = document.getElementById('reports-badge');
+      if(badge){ badge.textContent=nb; badge.style.display = nb>0?'inline':'none'; }
+    })
+    .withFailureHandler(()=>{})
+    .getReports({}, State.adminToken);
+}
+
+function loadReports(){
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      const cont = document.getElementById('reports-list');
+      const info = document.getElementById('rep-info');
+      if(!res.success){ showToast('Erreur: '+res.message,'error'); return; }
+      const filter = document.getElementById('rep-filter-status').value;
+      let reports  = res.reports||[];
+      if(filter==='nouveau') reports = reports.filter(r=>r.statut==='nouveau');
+      if(filter==='résolu')  reports = reports.filter(r=>r.statut==='résolu');
+      if(info) info.textContent = reports.length+' signalement(s)';
+      if(!reports.length){ cont.innerHTML='<div style="text-align:center;padding:40px;color:var(--g400)">✅ Aucun signalement.</div>'; return; }
+      cont.innerHTML = reports.map(r=>`
+        <div class="report-row ${r.statut==='résolu'?'resolved':''}">
+          <div style="flex-shrink:0;margin-top:3px">
+            <span class="status-badge status-${r.statut}">${r.statut==='résolu'?'✅':'🔴'} ${r.statut}</span>
+          </div>
+          <div class="report-meta">
+            <div class="report-q">📝 ${escHTML(r.question)}</div>
+            <div class="report-reason">⚠️ ${escHTML(r.raison)}</div>
+            <div class="report-info"><span class="mat-badge mat-${escHTML(r.matiere)}">${escHTML(r.matiere)}</span> · User: ${escHTML(r.userId)} · ${String(r.date||'').substring(0,10)}</div>
+          </div>
+          <div class="report-actions">
+            ${r.statut!=='résolu'?`<button class="btn btn-success btn-sm" onclick="resolveReport(${r.row})">✅ Résoudre</button>`:''}
+            <button class="btn btn-warning btn-sm" onclick="editQuestionFromReport('${escAttr(r.realQId||r.qId)}',${r.row},'${escAttr(r.question)}')">✏️ Corriger</button>
+            <button class="btn btn-ghost btn-sm" onclick="viewQuestion('${escAttr(r.qId)}')">👁️</button>
+          </div>
+        </div>`).join('');
+    })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    .getReports({}, State.adminToken);
+}
+
+function resolveReport(row){
+  console.log('[REPORT] Résolution signalement — ligne:', row);
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{ hideLoader(); if(res.success){ console.log('[REPORT] ✅ Signalement résolu'); showToast('✅ Signalement résolu','success'); loadReports(); checkReportsBadge(); } else { console.warn('[REPORT] ❌', res.message); showToast('Erreur: '+res.message,'error'); } })
+    .withFailureHandler(e=>{ hideLoader(); console.error('[REPORT] ❌ Failure :', e.message); showToast('Erreur: '+e.message,'error'); })
+    .resolveReport({row}, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════
+//  QUESTIONS
+// ════════════════════════════════════════════════════
+let _qSearchT;
+function debounceQSearch(){ clearTimeout(_qSearchT); _qSearchT=setTimeout(()=>loadQuestions(1),400); }
+
+function loadQuestions(page){
+  if(page) State.qPage=page;
+  const mat = document.getElementById('q-filter-mat').value;
+  const niv = document.getElementById('q-filter-niv').value;
+  const search = document.getElementById('q-search').value;
+  console.log('[QUESTIONS] Chargement — matière:', mat||'toutes', '| niveau:', niv||'tous', '| recherche:', search||'—', '| page:', State.qPage);
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(!res.success){ console.error('[QUESTIONS] ❌ Erreur :', res.message); showToast('Erreur: '+res.message,'error'); return; }
+      console.log('[QUESTIONS] ✅', res.total, 'question(s) trouvée(s) —', res.totalPages, 'page(s)');
+      renderQuestionsTable(res.questions||[]);
+      renderPagination('q-pagination', State.qPage, res.totalPages||1, p=>loadQuestions(p));
+      document.getElementById('q-info').textContent = (res.total||0)+' question(s) — page '+State.qPage+'/'+(res.totalPages||1);
+    })
+    .withFailureHandler(e=>{ hideLoader(); console.error('[QUESTIONS] ❌ Failure :', e.message); showToast('Erreur: '+e.message,'error'); })
+    .getAllQuestionsAdmin({matiere:mat, niveau:niv, search:search, page:State.qPage, limit:15}, State.adminToken);
+}
+
+function renderQuestionsTable(qs){
+  const tb = document.getElementById('questions-table');
+  if(!qs.length){ tb.innerHTML='<tr class="empty-row"><td colspan="7">Aucune question</td></tr>'; return; }
+  const letters=['A','B','C','D'];
+  tb.innerHTML = qs.map(q=>`
+    <tr>
+      <td style="font-family:monospace;font-size:.72rem;color:var(--g400)">${q.id}</td>
+      <td><span class="mat-badge mat-${q.matiere}">${q.matiere}</span></td>
+      <td><span class="badge badge-${q.niveau}">${q.niveau}</span></td>
+      <td class="td-question" title="${escAttr(q.question)}">${escHTML(q.question)}</td>
+      <td style="color:var(--ok);font-weight:700">${(function(){
+        var r = parseInt(q.bonne_reponse);
+        // Si numérique 1-4 → afficher la lettre correspondante
+        if(!isNaN(r) && r>=1 && r<=4) return letters[r-1];
+        // Si texte → chercher dans les choix
+        var cs=[q.choix1||q.c1||'',q.choix2||q.c2||'',q.choix3||q.c3||'',q.choix4||q.c4||''];
+        var idx=cs.findIndex(c=>c.toLowerCase().trim()===(q.bonne_reponse||'').toLowerCase().trim());
+        return idx>=0 ? letters[idx] : (q.bonne_reponse||'?').substring(0,8);
+      })()}</td>
+      <td style="font-size:.72rem;color:var(--g400)">${q.nb_ok||0}✓ ${q.nb_ko||0}✗</td>
+      <td><div style="display:flex;gap:5px">
+        <button class="btn btn-warning btn-sm btn-icon" title="Modifier" onclick='openEditModal(${JSON.stringify(q)})'>✏️</button>
+        <button class="btn btn-danger btn-sm btn-icon" title="Supprimer" onclick="confirmDelete('question','${q.id}','${escAttr(q.question)}')">🗑️</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+function viewQuestion(qId){
+  document.getElementById('q-search').value = qId;
+  switchSection('questions', null);
+  document.querySelectorAll('.nav-item').forEach(b=>{ if(b.textContent.includes('Questions')) b.classList.add('active'); });
+  loadQuestions(1);
+}
+
+function openEditModal(q){
+  // Normaliser : accepte c1/c2/c3/c4 OU choix1/choix2/choix3/choix4 OU choix:[]
+  const c1 = q.c1 || q.choix1 || (Array.isArray(q.choix)?q.choix[0]:'') || '';
+  const c2 = q.c2 || q.choix2 || (Array.isArray(q.choix)?q.choix[1]:'') || '';
+  const c3 = q.c3 || q.choix3 || (Array.isArray(q.choix)?q.choix[2]:'') || '';
+  const c4 = q.c4 || q.choix4 || (Array.isArray(q.choix)?q.choix[3]:'') || '';
+  document.getElementById('edit-id').value          = q.id;
+  document.getElementById('edit-matiere').value     = q.matiere;
+  document.getElementById('edit-niveau').value      = q.niveau;
+  document.getElementById('edit-question').value    = q.question;
+  document.getElementById('edit-c1').value          = c1;
+  document.getElementById('edit-c2').value          = c2;
+  document.getElementById('edit-c3').value          = c3;
+  document.getElementById('edit-c4').value          = c4;
+  document.getElementById('edit-reponse').value     = q.bonne_reponse;
+  document.getElementById('edit-explication').value = typeof q.explication==='object'?JSON.stringify(q.explication,null,2):q.explication||'';
+  openModal('edit-modal');
+}
+
+function submitEditQuestion(){
+  const id = document.getElementById('edit-id').value;
+  const params = {
+    id, matiere:document.getElementById('edit-matiere').value,
+    niveau:document.getElementById('edit-niveau').value,
+    question:document.getElementById('edit-question').value,
+    c1:document.getElementById('edit-c1').value, c2:document.getElementById('edit-c2').value,
+    c3:document.getElementById('edit-c3').value, c4:document.getElementById('edit-c4').value,
+    bonne_reponse:document.getElementById('edit-reponse').value,
+    explication:document.getElementById('edit-explication').value,
+  };
+  console.log('[EDIT-Q] Soumission modification question ID:', id, '| matière:', params.matiere, '| niveau:', params.niveau);
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader(); closeModal('edit-modal');
+      if(res.success){
+        console.log('[EDIT-Q] ✅ Question modifiée avec succès');
+        showToast('✅ Question corrigée','success');
+        // Si on vient d'un signalement → le résoudre automatiquement
+        if(State._pendingReportRow){
+          google.script.run
+            .withSuccessHandler(()=>{ State._pendingReportRow=null; loadReports(); showToast('✅ Signalement résolu automatiquement','success'); })
+            .withFailureHandler(()=>{ State._pendingReportRow=null; })
+            .resolveReport({row:State._pendingReportRow}, State.adminToken);
+        } else {
+          loadQuestions();
+        }
+      } else showToast('Erreur: '+res.message,'error');
+    })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    .updateQuestion(params, State.adminToken);
+}
+
+function submitAddQuestion(){
+  const params = {
+    matiere:document.getElementById('add-matiere').value,
+    niveau:document.getElementById('add-niveau').value,
+    question:document.getElementById('add-question').value,
+    c1:document.getElementById('add-c1').value, c2:document.getElementById('add-c2').value,
+    c3:document.getElementById('add-c3').value, c4:document.getElementById('add-c4').value,
+    bonne_reponse:document.getElementById('add-reponse').value,
+    explication:document.getElementById('add-explication').value,
+  };
+  if(!params.question||!params.c1||!params.c2){ showToast('Question et choix A/B obligatoires.','error'); return; }
+  console.log('[ADD-Q] Ajout question — matière:', params.matiere, '| niveau:', params.niveau, '| question:', params.question.substring(0,50)+'…');
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{ hideLoader(); if(res.success){ console.log('[ADD-Q] ✅ Question ajoutée avec succès'); showToast('✅ Question ajoutée','success'); ['add-question','add-c1','add-c2','add-c3','add-c4','add-explication'].forEach(id=>{document.getElementById(id).value='';}); } else showToast('Erreur: '+res.message,'error'); })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    .addQuestion(params, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════
+//  UTILISATEURS
+// ════════════════════════════════════════════════════
+let _uSearchT;
+function debounceUSearch(){ clearTimeout(_uSearchT); _uSearchT=setTimeout(()=>loadUsers(1),400); }
+
+function loadUsers(page){
+  if(page) State.uPage=page;
+  console.log('[USERS] Chargement page', State.uPage, '| recherche:', document.getElementById('u-search').value||'—');
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(!res.success){ console.error('[USERS] ❌ Erreur :', res.message); showToast('Erreur: '+res.message,'error'); return; }
+      console.log('[USERS] ✅', res.total, 'utilisateur(s)');
+      renderUsersTable(res.users||[]);
+      renderPagination('u-pagination', State.uPage, res.totalPages||1, p=>loadUsers(p));
+      document.getElementById('u-info').textContent = (res.total||0)+' user(s) — page '+State.uPage+'/'+(res.totalPages||1);
+    })
+    .withFailureHandler(e=>{ hideLoader(); console.error('[USERS] ❌ Failure :', e.message); showToast('Erreur: '+e.message,'error'); })
+    .getAllUsers({search:document.getElementById('u-search').value, niveau:document.getElementById('u-filter-niv').value, page:State.uPage, limit:15}, State.adminToken);
+}
+
+function renderUsersTable(users){
+  const tb = document.getElementById('users-table');
+  if(!users.length){ tb.innerHTML='<tr class="empty-row"><td colspan="7">Aucun utilisateur</td></tr>'; return; }
+  tb.innerHTML = users.map(u=>`
+    <tr>
+      <td style="font-family:monospace;font-size:.68rem;color:var(--g400)">${u.id}</td>
+      <td class="td-email">${escHTML(u.email)}</td>
+      <td><span class="badge badge-${u.niveau}">${u.niveau}</span></td>
+      <td><strong style="color:var(--accent)">${u.score}</strong> pts</td>
+      <td>${u.streak||0} 🔥</td>
+      <td style="color:var(--g400);font-size:.76rem">${String(u.date||'').substring(0,10)}</td>
+      <td><div style="display:flex;gap:5px">
+        <button class="btn btn-primary btn-sm" onclick="openUserProfile('${u.id}')">👤</button>
+        <button class="btn btn-warning btn-sm btn-icon" onclick="openResetPwd('${u.id}')">🔑</button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="confirmDelete('user','${u.id}','${escAttr(u.email)}')">🗑️</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+// Profil détaillé user
+function openUserProfile(userId){
+  const cont = document.getElementById('user-profile-content');
+  cont.innerHTML = '<div style="text-align:center;padding:30px"><div class="spinner" style="margin:auto"></div></div>';
+  openModal('user-profile-modal');
+  google.script.run
+    .withSuccessHandler(res=>{
+      if(!res.success){ cont.innerHTML='<p style="color:var(--err)">Erreur: '+res.message+'</p>'; return; }
+      const u = res.user;
+      const s = res.stats||{};
+      const badges = (u.badges||[]);
+      const byMat  = s.byMatiere||{};
+      const maxPts = Math.max(...Object.values(byMat).map(m=>m.total||0), 1);
+      const niveauLabels = {debutant:'🌱 Débutant',intermediaire:'📘 Intermédiaire',avance:'🔥 Avancé',expert:'🏆 Expert'};
+      cont.innerHTML = `
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+          <div style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#1565C0,#00E5FF);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;color:#fff;flex-shrink:0">${escHTML(u.email.substring(0,2).toUpperCase())}</div>
+          <div><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem">${escHTML(u.email)}</div>
+            <div style="font-size:.78rem;color:var(--g400);margin-top:3px">${niveauLabels[u.niveau]||u.niveau} · ${u.role==='admin'?'<span class="badge badge-admin">Admin</span>':''} Inscrit le ${String(u.date||'').substring(0,10)}</div>
+          </div>
+        </div>
+        <div class="user-profile-grid">
+          <div class="up-stat"><div class="up-val">${s.totalGames||0}</div><div class="up-label">Quiz joués</div></div>
+          <div class="up-stat"><div class="up-val">${u.score}</div><div class="up-label">Score total</div></div>
+          <div class="up-stat"><div class="up-val">${s.bestScore||0}</div><div class="up-label">Meilleur</div></div>
+          <div class="up-stat"><div class="up-val">${u.streak||0} 🔥</div><div class="up-label">Streak</div></div>
+        </div>
+        ${badges.length?`<div style="margin-bottom:14px"><div style="font-family:'Syne',sans-serif;font-size:.75rem;color:var(--g400);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Badges</div><div class="up-badges">${badges.map(b=>`<span class="up-badge">${b}</span>`).join('')}</div></div>`:''}
+        ${Object.keys(byMat).length?`<div><div style="font-family:'Syne',sans-serif;font-size:.75rem;color:var(--g400);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Performance par matière</div>
+          ${Object.keys(byMat).map(m=>{const pct=Math.round((byMat[m].total||0)/maxPts*100);const avg=byMat[m].count?Math.round(byMat[m].total/byMat[m].count):0;return`<div class="up-mat-bar"><div class="up-mat-name">${m.substring(0,8)}</div><div class="up-mat-track"><div class="up-mat-fill" style="width:${pct}%;background:${MATIERE_COLORS[m]||'#9BABBF'}88"></div></div><div class="up-mat-val">${avg}pts</div></div>`;}).join('')}
+        </div>`:''}
+        <div style="font-size:.72rem;color:var(--g400);margin-top:10px">Dernière activité : ${String(u.last_active||'').substring(0,16)||'—'}</div>`;
+      // Bind action buttons
+      document.getElementById('up-reset-btn').onclick = ()=>{ closeModal('user-profile-modal'); openResetPwd(u.id); };
+      document.getElementById('up-delete-btn').onclick = ()=>{ closeModal('user-profile-modal'); confirmDelete('user',u.id,u.email); };
+    })
+    .withFailureHandler(e=>{ cont.innerHTML='<p style="color:var(--err)">Erreur: '+e.message+'</p>'; })
+    .getUserProfile({userId}, State.adminToken);
+}
+
+function openResetPwd(userId){
+  document.getElementById('reset-user-id').value='';
+  document.getElementById('new-password').value='';
+  document.getElementById('reset-user-id').value = userId;
+  openModal('reset-pwd-modal');
+}
+
+function submitResetPassword(){
+  const userId  = document.getElementById('reset-user-id').value;
+  const newPwd  = document.getElementById('new-password').value;
+  if(!newPwd||newPwd.length<6){ showToast('Mot de passe trop court (min 6 car.)','error'); return; }
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{ hideLoader(); closeModal('reset-pwd-modal'); if(res.success){ showToast('✅ Mot de passe réinitialisé','success'); } else showToast('Erreur: '+res.message,'error'); })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    .resetUserPassword({userId, newPassword:newPwd}, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════
+//  SCORES
+// ════════════════════════════════════════════════════
+function loadScores(page){
+  if(page) State.scPage=page;
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(!res.success){ showToast('Erreur: '+res.message,'error'); return; }
+      const tb = document.getElementById('scores-table');
+      const scores = res.scores||[];
+      if(!scores.length){ tb.innerHTML='<tr class="empty-row"><td colspan="6">Aucun score</td></tr>'; return; }
+      tb.innerHTML = scores.map(s=>{
+        let correct=0,total=0;
+        try{ const d=JSON.parse(s.details||'[]'); total=d.length; correct=d.filter(x=>x.isOk).length; }catch(e){}
+        return`<tr>
+          <td style="font-family:monospace;font-size:.72rem;color:var(--g400)">${s.user_id}</td>
+          <td><span class="mat-badge mat-${s.matiere}">${s.matiere}</span></td>
+          <td><strong style="color:var(--accent)">${s.score}</strong></td>
+          <td>${total?correct+'/'+total+' ('+Math.round(correct/total*100)+'%)':'—'}</td>
+          <td style="color:var(--g400)">${s.temps_s?Math.round(s.temps_s/60)+'min':'—'}</td>
+          <td style="color:var(--g400);font-size:.76rem">${String(s.date||'').substring(0,16)}</td>
+        </tr>`;}).join('');
+      renderPagination('sc-pagination', State.scPage, res.totalPages||1, p=>loadScores(p));
+    })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    .getAllScores({matiere:document.getElementById('sc-filter-mat').value, page:State.scPage, limit:20}, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════
+//  IMPORT JSON
+// ════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════
+//  VALIDATION CLIENT — vérifie chaque question localement
+//  AVANT d'envoyer au serveur
+// ══════════════════════════════════════════════════════
+const VALID_MATIERES_IMPORT = ['Maths','Chimie','Physique','SVT','Philo','Philosophie','Économie','Sc. Sociales','Sciences Sociales'];
+const VALID_NIVEAUX_IMPORT  = ['facile','moyen','difficile'];
+const MATIERE_ALIASES_IMPORT = {
+  'philosophie':'Philo','philo':'Philo',
+  'sciences sociales':'Sc. Sociales','sc. sociales':'Sc. Sociales','sc.sociales':'Sc. Sociales','sc sociales':'Sc. Sociales',
+  'économie':'Économie','economie':'Économie',
+  'maths':'Maths','mathématiques':'Maths','mathematiques':'Maths',
+  'chimie':'Chimie','physique':'Physique','svt':'SVT',
+};
+
+function _normMatiereClient(m){
+  const k=(m||'').toLowerCase().trim();
+  return MATIERE_ALIASES_IMPORT[k] || m;
+}
+
+function _validateOneQuestion(q, idx){
+  const errors=[], warnings=[];
+
+  // ── Normaliser les choix ──────────────────────────────────────────
+  let c1,c2,c3,c4;
+  if(Array.isArray(q.choix)&&q.choix.length>=2){
+    c1=String(q.choix[0]||'').trim(); c2=String(q.choix[1]||'').trim();
+    c3=String(q.choix[2]||'').trim(); c4=String(q.choix[3]||'').trim();
+  } else if(Array.isArray(q.options)&&q.options.length>=2){
+    c1=String(q.options[0]||'').trim(); c2=String(q.options[1]||'').trim();
+    c3=String(q.options[2]||'').trim(); c4=String(q.options[3]||'').trim();
+  } else {
+    c1=String(q.choix1||q.c1||'').trim(); c2=String(q.choix2||q.c2||'').trim();
+    c3=String(q.choix3||q.c3||'').trim(); c4=String(q.choix4||q.c4||'').trim();
+  }
+  const choices=[c1,c2,c3,c4];
+
+  // ── Valider question ──────────────────────────────────────────────
+  if(!String(q.question||'').trim())  errors.push('❌ Champ "question" manquant');
+  if(!c1||!c2)                        errors.push('❌ Au moins 2 choix obligatoires');
+
+  // ── Valider matière ───────────────────────────────────────────────
+  const matNorm = _normMatiereClient(q.matiere);
+  if(!matNorm) errors.push('❌ Champ "matiere" manquant');
+  else if(!VALID_MATIERES_IMPORT.includes(matNorm)){
+    errors.push('❌ Matière inconnue : "'+q.matiere+'" → valeurs acceptées : '+VALID_MATIERES_IMPORT.join(', '));
+  }
+
+  // ── Valider niveau ────────────────────────────────────────────────
+  const niv=(String(q.niveau||'').toLowerCase().trim());
+  const NIV_MAP={'easy':'facile','hard':'difficile','medium':'moyen','normal':'moyen'};
+  const nivNorm=NIV_MAP[niv]||niv;
+  if(!VALID_NIVEAUX_IMPORT.includes(nivNorm)){
+    warnings.push('⚠️ Niveau "'+q.niveau+'" inconnu → sera mis à "moyen"');
+  }
+
+  // ── Valider bonne_reponse ─────────────────────────────────────────
+  const repRaw = q.bonne_reponse !== undefined ? q.bonne_reponse : q.rep;
+  const repStr = String(repRaw||'').trim();
+  const repNum = parseInt(repStr);
+  let   rep    = 0;
+  let   bonneRepTexte = '';
+
+  if(!isNaN(repNum)){
+    if(repNum>=1&&repNum<=4){
+      rep=repNum;
+      bonneRepTexte=choices[rep-1]||'';
+      if(!bonneRepTexte) errors.push('❌ bonne_reponse='+rep+' pointe vers un choix vide');
+    } else if(repNum===0){
+      rep=1; bonneRepTexte=choices[0];
+      warnings.push('⚠️ bonne_reponse=0 (0-based détecté) → converti en 1');
+    } else {
+      errors.push('❌ bonne_reponse numérique hors plage 1-4 : "'+repStr+'"');
+    }
+  } else if(repStr){
+    // Texte : chercher dans les choix
+    const repLow=repStr.toLowerCase();
+    const found=choices.findIndex(c=>c.toLowerCase()===repLow);
+    if(found>=0){ rep=found+1; bonneRepTexte=choices[found]; }
+    else errors.push('❌ bonne_reponse textuelle introuvable dans les choix : "'+repStr+'"');
+  } else {
+    errors.push('❌ Champ "bonne_reponse" manquant');
+  }
+
+  // ── Vérifier explication ──────────────────────────────────────────
+  if(!String(q.explication||'').trim()) warnings.push('⚠️ Pas d\'explication fournie');
+
+  return {
+    idx, ok: errors.length===0, errors, warnings,
+    normalized: {
+      question: String(q.question||'').trim(),
+      matiere:  matNorm,
+      niveau:   nivNorm||'moyen',
+      choix1:c1, choix2:c2, choix3:c3, choix4:c4,
+      bonne_reponse: rep||1,
+      explication: String(q.explication||'').trim(),
+      bonneRepTexte,
+    }
+  };
+}
+
+function importJSON(){
+  const raw = document.getElementById('import-json').value.trim();
+  let questions;
+  try{ questions=JSON.parse(raw); }
+  catch(e){ showToast('JSON invalide : '+e.message,'error'); return; }
+  if(!Array.isArray(questions)||!questions.length){ showToast('Le JSON doit être un tableau non vide.','error'); return; }
+
+  const resultEl = document.getElementById('import-result');
+
+  // ══ ÉTAPE 1 : Validation complète côté client ══════════════════════
+  console.log('[IMPORT] Validation de', questions.length, 'question(s)…');
+  const validated = questions.map((q,i)=>_validateOneQuestion(q,i));
+  const withErrors   = validated.filter(v=>!v.ok);
+  const withWarnings = validated.filter(v=>v.ok&&v.warnings.length>0);
+  const allOk        = validated.filter(v=>v.ok);
+
+  // Afficher le rapport de validation
+  let report = '';
+  if(withErrors.length>0){
+    report += `<div style="margin-bottom:12px;padding:12px;background:rgba(255,61,87,.1);border:1px solid rgba(255,61,87,.3);border-radius:10px">`;
+    report += `<div style="color:var(--err);font-weight:700;margin-bottom:8px">❌ ${withErrors.length} question(s) invalide(s) — NON importée(s)</div>`;
+    withErrors.forEach(v=>{
+      report += `<div style="margin:4px 0;font-size:.8rem;color:var(--g300)">`;
+      report += `<span style="color:var(--warn)">Q${v.idx+1}</span> "${(questions[v.idx].question||'').substring(0,40)}…"<br>`;
+      report += v.errors.map(e=>`<span style="color:var(--err);margin-left:12px">${e}</span>`).join('<br>');
+      report += `</div>`;
+    });
+    report += `</div>`;
+  }
+  if(withWarnings.length>0){
+    report += `<div style="margin-bottom:12px;padding:10px;background:rgba(255,179,0,.08);border:1px solid rgba(255,179,0,.2);border-radius:10px">`;
+    report += `<div style="color:var(--warn);font-weight:700;margin-bottom:6px">⚠️ ${withWarnings.length} question(s) avec avertissement(s)</div>`;
+    withWarnings.forEach(v=>{
+      report += `<div style="margin:3px 0;font-size:.78rem;color:var(--g300)">`;
+      report += `<span style="color:var(--warn)">Q${v.idx+1}</span> `;
+      report += v.warnings.join(' · ');
+      report += `</div>`;
+    });
+    report += `</div>`;
+  }
+
+  if(allOk.length===0){
+    resultEl.innerHTML = report + `<span style="color:var(--err)">❌ Aucune question valide à importer. Corrige les erreurs ci-dessus.</span>`;
+    return;
+  }
+
+  // Prévisualisation des questions valides
+  report += `<div style="margin-bottom:12px;padding:10px;background:rgba(0,200,83,.08);border:1px solid rgba(0,200,83,.2);border-radius:10px">`;
+  report += `<div style="color:var(--ok);font-weight:700;margin-bottom:8px">✅ ${allOk.length} question(s) prêtes à importer</div>`;
+  report += `<table style="width:100%;font-size:.75rem;border-collapse:collapse">`;
+  report += `<tr style="color:var(--g400);border-bottom:1px solid var(--border)"><th style="text-align:left;padding:4px">Q#</th><th style="text-align:left;padding:4px">Matière</th><th style="text-align:left;padding:4px">Niveau</th><th style="text-align:left;padding:4px">Bonne réponse</th></tr>`;
+  allOk.forEach(v=>{
+    const n=v.normalized;
+    report += `<tr style="border-bottom:1px solid rgba(255,255,255,.04)">`;
+    report += `<td style="padding:3px 4px;color:var(--g400)">Q${v.idx+1}</td>`;
+    report += `<td style="padding:3px 4px">${n.matiere}</td>`;
+    report += `<td style="padding:3px 4px">${n.niveau}</td>`;
+    report += `<td style="padding:3px 4px;color:var(--ok)">${n.bonne_reponse} → "${n.bonneRepTexte}"</td>`;
+    report += `</tr>`;
+  });
+  report += `</table></div>`;
+  report += `<button class="btn btn-success" onclick="_doImport()" style="margin-top:8px">📥 Confirmer l'import de ${allOk.length} question(s)</button>`;
+  if(withErrors.length>0) report += ` <span style="color:var(--g400);font-size:.8rem">(${withErrors.length} ignorée(s))</span>`;
+
+  resultEl.innerHTML = report;
+  // Stocker les questions validées pour l'import
+  window._validatedQuestions = allOk.map(v=>v.normalized);
+  console.log('[IMPORT] Validation terminée —', allOk.length, 'OK |', withErrors.length, 'erreurs |', withWarnings.length, 'warnings');
+}
+
+function _doImport(){
+  const questions = window._validatedQuestions;
+  if(!questions||!questions.length){ showToast('Aucune question à importer.','error'); return; }
+  const resultEl = document.getElementById('import-result');
+  resultEl.innerHTML = `<span style="color:var(--accent)">⏳ Import en cours…</span>`;
+  showLoader();
+  let done=0, errors=0;
+  function importNext(idx){
+    if(idx>=questions.length){
+      hideLoader();
+      window._validatedQuestions=null;
+      resultEl.innerHTML=`<span style="color:var(--ok)">✅ ${done} question(s) importée(s)${errors?' · ❌ '+errors+' erreur(s) backend':''}</span>`;
+      if(done>0){ showToast('✅ '+done+' question(s) importée(s)','success'); loadQuestions(1); }
+      return;
+    }
+    resultEl.innerHTML=`<span style="color:var(--accent)">⏳ Import ${idx+1}/${questions.length}…</span>`;
+    console.log('[IMPORT] Envoi Q'+(idx+1)+'/'+questions.length+' — matière:',questions[idx].matiere,'| rep:',questions[idx].bonne_reponse,'→',questions[idx].bonneRepTexte);
+    google.script.run
+      .withSuccessHandler(res=>{
+        if(res.success){ done++; if(res.warnings&&res.warnings.length) console.warn('[IMPORT] ⚠️ Q'+(idx+1)+' warnings:',res.warnings); }
+        else{ errors++; console.error('[IMPORT] ❌ Q'+(idx+1)+':',res.message); }
+        importNext(idx+1);
+      })
+      .withFailureHandler(e=>{ errors++; console.error('[IMPORT] ❌ Q'+(idx+1)+' failure:',e.message); importNext(idx+1); })
+      .addQuestion(questions[idx], State.adminToken);
+  }
+  importNext(0);
+}
+
+// ════════════════════════════════════════════════════
+//  COPIER LE PROMPT
+// ════════════════════════════════════════════════════
+function copyPrompt(){
+  const box = document.getElementById('prompt-box');
+  const text = box.innerText || box.textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    showToast('✅ Prompt copié dans le presse-papiers !','success');
+  }).catch(()=>{
+    // Fallback si clipboard API indisponible
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✅ Prompt copié !','success');
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  EXPORT CSV
+// ════════════════════════════════════════════════════
+function exportCSV(type){
+  showLoader();
+  const fn = type==='users' ? 'exportUsersCSV' : 'exportScoresCSV';
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(!res.success){ showToast('Erreur export: '+res.message,'error'); return; }
+      const blob = new Blob([res.csv], {type:'text/csv;charset=utf-8'});
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url;
+      a.download = 'baccpro_'+type+'_'+new Date().toISOString().substring(0,10)+'.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('✅ Export '+type+' téléchargé ('+res.rows+' lignes)','success');
+    })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    [fn]({}, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════
+//  SÉCURITÉ & OUTILS
+// ════════════════════════════════════════════════════
+function runSecuritySetup(){
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{ hideLoader(); secLog('🔒 '+res.message); showToast(res.success?'✅ Setup sécurité OK':'❌ '+res.message, res.success?'success':'error'); })
+    .withFailureHandler(e=>{ hideLoader(); secLog('❌ Erreur: '+e.message); })
+    .setupPhase6(State.adminToken);
+}
+function runPurge(){
+  showLoader();
+  google.script.run
+    .withSuccessHandler(()=>{ hideLoader(); secLog('🧹 Sessions expirées purgées.'); showToast('✅ Sessions purgées','success'); })
+    .withFailureHandler(e=>{ hideLoader(); secLog('❌ '+e.message); })
+    .purgeExpiredSessions();
+}
+function runPurgeVerif(){
+  showLoader();
+  google.script.run
+    .withSuccessHandler(()=>{ hideLoader(); secLog('📧 Tokens email expirés purgés.'); showToast('✅ Tokens purgés','success'); })
+    .withFailureHandler(e=>{ hideLoader(); secLog('❌ '+e.message); })
+    .purgePendingVerif();
+}
+function runInitLeitner(){
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{ hideLoader(); secLog('🧠 '+res.message); showToast('✅ Leitner OK','success'); })
+    .withFailureHandler(e=>{ hideLoader(); secLog('❌ '+e.message); })
+    .initLeitnerSheet();
+}
+function runInstallReminder(){
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{ hideLoader(); secLog('🔔 '+res.message); showToast('✅ Trigger rappel installé','success'); })
+    .withFailureHandler(e=>{ hideLoader(); secLog('❌ '+e.message); })
+    .installReminderTrigger();
+}
+
+// RGPD
+function confirmRGPD(){
+  const target = document.getElementById('rgpd-target').value.trim();
+  if(!target){ showToast('Entrez un ID ou email.','error'); return; }
+  const btn = document.getElementById('confirm-btn');
+  document.getElementById('confirm-text').innerHTML = `Supprimer TOUTES les données de <strong>"${escHTML(target)}"</strong> ?`;
+  btn.textContent = '🗑️ Supprimer définitivement';
+  btn.onclick = ()=>{ closeModal('confirm-modal'); _doRGPD(target); };
+  openModal('confirm-modal');
+}
+function _doRGPD(target){
+  console.log('[RGPD] ⚠️ Suppression totale des données pour :', target);
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{ hideLoader(); if(res.success){ console.log('[RGPD] ✅ Données supprimées :', res.deleted); showToast('✅ Données supprimées','success'); secLog('🗑️ RGPD: '+JSON.stringify(res.deleted)); loadUsers(1); } else { console.warn('[RGPD] ❌', res.message); showToast('Erreur: '+res.message,'error'); } })
+    .withFailureHandler(e=>{ hideLoader(); console.error('[RGPD] ❌ Failure :', e.message); showToast('Erreur: '+e.message,'error'); })
+    .deleteUserData({userId:target}, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════
+//  SUPPRESSION GÉNÉRIQUE
+// ════════════════════════════════════════════════════
+function confirmDelete(type, id, label){
+  const btn = document.getElementById('confirm-btn');
+  document.getElementById('confirm-text').innerHTML = `Supprimer ${type==='user'?'l\'utilisateur':'la question'} <strong>"${escHTML(label)}"</strong> ?`;
+  btn.textContent = '🗑️ Supprimer';
+  btn.onclick = ()=>{ closeModal('confirm-modal'); _doDelete(type,id); };
+  openModal('confirm-modal');
+}
+function _doDelete(type,id){
+  console.log('[DELETE] ⚠️ Suppression', type, '— ID:', id);
+  showLoader();
+  const fn = type==='user' ? 'deleteUser' : 'deleteQuestion';
+  google.script.run
+    .withSuccessHandler(res=>{ hideLoader(); if(res.success){ console.log('[DELETE] ✅', type, id, 'supprimé'); showToast('✅ Supprimé','success'); type==='user'?loadUsers():loadQuestions(); } else { console.warn('[DELETE] ❌', res.message); showToast('Erreur: '+res.message,'error'); } })
+    .withFailureHandler(e=>{ hideLoader(); console.error('[DELETE] ❌ Failure :', e.message); showToast('Erreur: '+e.message,'error'); })
+    [fn](id, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════
+//  PAGINATION
+// ════════════════════════════════════════════════════
+function renderPagination(containerId, current, total, cb){
+  const el = document.getElementById(containerId);
+  if(!el||total<=1){ if(el) el.innerHTML=''; return; }
+  let html='';
+  const prev = current>1;
+  const next  = current<total;
+  html += `<button class="page-btn" ${prev?'':'disabled'} onclick="${cb.toString().replace(/\n/g,' ')}(${current-1})">‹</button>`;
+  const start = Math.max(1,current-2), end = Math.min(total,current+2);
+  if(start>1) html+=`<button class="page-btn" onclick="${cb.toString().replace(/\n/g,' ')}(1)">1</button>${start>2?'<span class="page-info">…</span>':''}`;
+  for(let p=start;p<=end;p++) html+=`<button class="page-btn ${p===current?'active':''}" onclick="(${cb.toString()})(${p})">${p}</button>`;
+  if(end<total) html+=`${end<total-1?'<span class="page-info">…</span>':''}<button class="page-btn" onclick="(${cb.toString()})(${total})">${total}</button>`;
+  html += `<button class="page-btn" ${next?'':'disabled'} onclick="(${cb.toString()})(${current+1})">›</button>`;
+  el.innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════
+//  CHARTS (Chart.js)
+// ════════════════════════════════════════════════════
+const CHART_DEFAULTS = {
+  color:'rgba(255,255,255,.7)',
+  grid:'rgba(255,255,255,.06)',
+  font:{family:"'Inter',sans-serif",size:11},
+};
+
+function _renderChartDonut(canvasId, labels, data, colors){
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if(!ctx) return;
+  State.charts[canvasId] = new Chart(ctx, {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data, backgroundColor:colors.map(c=>c+'99'), borderColor:colors, borderWidth:2, hoverOffset:6 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{
+      legend:{ position:'right', labels:{ color:CHART_DEFAULTS.color, font:CHART_DEFAULTS.font, boxWidth:12, padding:10 } },
+      tooltip:{ callbacks:{ label:ctx=>' '+ctx.label+': '+ctx.raw } }
+    }}
+  });
+}
+
+function _renderChartBar(canvasId, labels, data, colors){
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if(!ctx) return;
+  State.charts[canvasId] = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ data, backgroundColor:colors.map(c=>c+'88'), borderColor:colors, borderWidth:1.5, borderRadius:6 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} },
+      scales:{ x:{ ticks:{color:CHART_DEFAULTS.color,font:CHART_DEFAULTS.font}, grid:{color:CHART_DEFAULTS.grid} },
+               y:{ ticks:{color:CHART_DEFAULTS.color,font:CHART_DEFAULTS.font}, grid:{color:CHART_DEFAULTS.grid}, beginAtZero:true } }
+    }
+  });
+}
+
+function _renderActivityChart(canvasId, byDay){
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if(!ctx) return;
+  // Build last 30 days
+  const labels=[], vals=[];
+  for(let i=29;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const key = d.toISOString().substring(0,10);
+    labels.push(key.substring(5)); // MM-DD
+    vals.push(byDay[key]||0);
+  }
+  State.charts[canvasId] = new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets:[{ data:vals, borderColor:'#00E5FF', backgroundColor:'rgba(0,229,255,.1)', borderWidth:2, pointRadius:3, pointHoverRadius:6, fill:true, tension:.35 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} },
+      scales:{
+        x:{ ticks:{color:CHART_DEFAULTS.color,font:{family:"'Inter',sans-serif",size:10},maxTicksLimit:10}, grid:{color:CHART_DEFAULTS.grid} },
+        y:{ ticks:{color:CHART_DEFAULTS.color,font:CHART_DEFAULTS.font}, grid:{color:CHART_DEFAULTS.grid}, beginAtZero:true }
+      }
+    }
+  });
+}
+
+// ── Ouvrir la modale d'édition depuis un signalement ─────────────
+function editQuestionFromReport(qId, reportRow, questionText){
+  // questionText est passé en 3e argument pour permettre la recherche par texte en fallback
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(!res.success || !res.questions || !res.questions.length){
+        showToast('Impossible de charger les questions.','error'); return;
+      }
+      // 1. Chercher par ID exact
+      let q = res.questions.find(item => item.id === qId);
+      // 2. Fallback : chercher par texte de la question (début du texte)
+      if(!q && questionText){
+        const txt = questionText.toLowerCase().trim();
+        q = res.questions.find(item =>
+          item.question && item.question.toLowerCase().trim().startsWith(txt.substring(0,30))
+        );
+      }
+      if(!q){
+        showToast('Question introuvable. Elle a peut-être été supprimée ou modifiée.','error');
+        return;
+      }
+      State._pendingReportRow = reportRow;
+      openEditModal(q);
+    })
+    .withFailureHandler(e=>{ hideLoader(); showToast('Erreur: '+e.message,'error'); })
+    .getAllQuestionsAdmin({page:1, limit:1000}, State.adminToken);
+}
+
+
+// ════════════════════════════════════════════════════════
+// SUPPRESSION QUESTIONS PAR MATIÈRE
+// ════════════════════════════════════════════════════════
+function countQuestionsByMatiere(){
+  const mat = document.getElementById('del-matiere-select').value;
+  if(!mat){ showToast('Choisis une matière.','error'); return; }
+  console.log('[COUNT-MAT] Comptage des questions pour matière :', mat);
+  const el = document.getElementById('del-matiere-count');
+  el.textContent = '⏳ Comptage en cours…';
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(res.success){
+        console.log('[COUNT-MAT] ✅', res.total, 'question(s) en', mat);
+        el.textContent = '📊 ' + res.total + ' question(s) trouvée(s) en ' + mat;
+      } else {
+        console.warn('[COUNT-MAT] ❌ Erreur :', res.message);
+        el.textContent = '❌ ' + res.message;
+      }
+    })
+    .withFailureHandler(e=>{ hideLoader(); console.error('[COUNT-MAT] ❌ Failure :', e.message); el.textContent='❌ '+e.message; })
+    .getAllQuestionsAdmin({matiere:mat, page:1, limit:1}, State.adminToken);
+}
+
+function confirmDeleteMatiere(){
+  const mat = document.getElementById('del-matiere-select').value;
+  if(!mat){ showToast('Choisis une matière d\'abord.','error'); return; }
+  const btn = document.getElementById('confirm-btn');
+  document.getElementById('confirm-text').innerHTML =
+    'Supprimer <strong>TOUTES</strong> les questions de la matière <strong>"'+mat+'"</strong> ?<br>' +
+    '<span style="color:var(--err);font-size:.8rem">⚠️ Cette action supprime toutes les questions de cette matière définitivement.</span>';
+  btn.textContent = '🗑️ Tout supprimer';
+  btn.onclick = ()=>{ closeModal('confirm-modal'); _doDeleteMatiere(mat); };
+  openModal('confirm-modal');
+}
+
+function _doDeleteMatiere(mat){
+  console.log('[DELETE-MAT] ⚠️ Suppression de TOUTES les questions de :', mat);
+  showLoader();
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoader();
+      if(res.success){
+        console.log('[DELETE-MAT] ✅ Supprimé', res.deleted, 'questions de', mat);
+        showToast('✅ ' + (res.deleted||0) + ' questions de "'+mat+'" supprimées','success');
+        secLog('🗑️ Supprimé ' + (res.deleted||0) + ' questions de ' + mat);
+        document.getElementById('del-matiere-count').textContent = '';
+      } else {
+        console.error('[DELETE-MAT] ❌ Erreur :', res.message);
+        showToast('Erreur: '+res.message,'error');
+      }
+    })
+    .withFailureHandler(e=>{ hideLoader(); console.error('[DELETE-MAT] ❌ Failure :', e.message); showToast('Erreur: '+e.message,'error'); })
+    .deleteQuestionsByMatiere({matiere: mat}, State.adminToken);
+}
+
+// ════════════════════════════════════════════════════════
+// ADMIN — ANALYTICS TECHNIQUES D'EXAMEN
+// ════════════════════════════════════════════════════════
+function loadTechAnalytics() {
+  const cont = document.getElementById('tech-analytics-list');
+  if (!cont) return;
+  cont.innerHTML = '<div style="color:var(--text3);text-align:center;padding:20px">Chargement…</div>';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.success || !res.stats || !res.stats.length) {
+        cont.innerHTML = '<div style="color:var(--text3);text-align:center;padding:20px">Aucune donnée.</div>';
+        return;
+      }
+      const max = res.stats[0].views || 1;
+      cont.innerHTML = res.stats.map(s => `
+        <div style="background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:12px;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--text)">${s.id}</div>
+            <div style="font-size:.72rem;color:var(--text2)">${s.matiere}</div>
+          </div>
+          <div style="height:6px;background:var(--border2);border-radius:100px;overflow:hidden;margin-bottom:6px">
+            <div style="height:100%;width:${Math.round((s.views/max)*100)}%;background:linear-gradient(90deg,var(--accent),#00C853);border-radius:100px;transition:width .5s"></div>
+          </div>
+          <div style="display:flex;gap:16px;font-size:.72rem;color:var(--text2)">
+            <span>👁️ ${s.views} vues</span>
+            <span>✅ ${s.mastered} maîtrisées</span>
+          </div>
+        </div>
+      `).join('');
+    })
+    .withFailureHandler(e => {
+      if (cont) cont.innerHTML = '<div style="color:var(--err);text-align:center;padding:20px">Erreur : ' + e.message + '</div>';
+    })
+    .getTechAnalytics({ token: State.adminToken });
+}
+
+</script>
+
+<!-- ════ SECTION ANALYTICS TECHNIQUES (dans la page Admin) ════ -->
+<style>
+#tech-analytics-section{margin-top:28px}
+</style>
+
+<script>
+// Ajouter l'onglet Techniques au tableau de bord admin au chargement
+document.addEventListener('DOMContentLoaded', function(){
+  // Chercher le conteneur principal de l'admin pour y ajouter la section
+  const adminBody = document.getElementById('admin-body') || document.querySelector('.admin-content') || document.body;
+
+  const section = document.createElement('div');
+  section.id = 'tech-analytics-section';
+  section.style.cssText = 'padding:0 16px 40px';
+  section.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--text)">🎯 Analytics — Techniques d'examen</div>
+      <button onclick="loadTechAnalytics()" style="background:none;border:none;color:var(--accent);font-size:1.1rem;cursor:pointer" title="Actualiser">⟳</button>
+    </div>
+    <div id="tech-analytics-list">
+      <div style="color:var(--text3);text-align:center;padding:20px;font-size:.82rem">Clique sur ⟳ pour charger.</div>
+    </div>
+  `;
+  adminBody.appendChild(section);
+});
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION : IA ANALYSE EXAMENS — HTML + CSS + JS
+     ═══════════════════════════════════════════════════════════════ -->
+
+<!-- HTML section -->
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  // Inject into page-body so switchSection can manage visibility
+  const pageBody = document.querySelector('.page-body');
+  if(!pageBody) return;
+
+  const sec = document.createElement('div');
+  sec.className = 'section';
+  sec.id = 'section-ia-examens';
+  sec.innerHTML = `
+
+  <!-- ── TABS ────────────────────────────────────────────── -->
+  <div class="ia-tabs">
+    <button class="ia-tab active" id="iatab-upload"   onclick="IAEX.showTab('upload',this)">📤 Upload</button>
+    <button class="ia-tab"        id="iatab-drafts"   onclick="IAEX.showTab('drafts',this)">📋 Brouillons <span class="ia-badge" id="ia-drafts-count" style="display:none">0</span></button>
+    <button class="ia-tab"        id="iatab-published" onclick="IAEX.showTab('published',this)">✅ Publiées</button>
+    <button class="ia-tab"        id="iatab-history"  onclick="IAEX.showTab('history',this)">🗂️ Historique</button>
+  </div>
+
+  <!-- ── TAB : UPLOAD ─────────────────────────────────────── -->
+  <div class="ia-tab-panel active" id="iapanel-upload">
+
+    <!-- Dropzone -->
+    <div class="ia-dropzone" id="ia-dropzone"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="IAEX.handleDrop(event)">
+      <div class="ia-dropzone-icon">📄</div>
+      <div class="ia-dropzone-title">Glisse un examen ici</div>
+      <div class="ia-dropzone-sub">PDF, PNG, JPG, TXT — max 10 Mo</div>
+      <label class="ia-upload-btn">
+        Choisir un fichier
+        <input type="file" id="ia-file-input" accept=".pdf,.png,.jpg,.jpeg,.txt"
+          style="display:none" onchange="IAEX.handleFile(this.files[0])">
+      </label>
+    </div>
+
+    <!-- Preview + config -->
+    <div id="ia-preview-zone" style="display:none">
+      <div class="ia-preview-header">
+        <div id="ia-preview-info" class="ia-preview-info"></div>
+        <button class="ia-btn-ghost" onclick="IAEX.resetUpload()">✕ Annuler</button>
+      </div>
+
+      <!-- Extraction preview -->
+      <div class="ia-card" style="margin-bottom:12px">
+        <div class="ia-card-label">📄 Texte extrait</div>
+        <textarea id="ia-extracted-text" class="ia-textarea" rows="8"
+          placeholder="Le texte extrait apparaîtra ici — tu peux le corriger avant l'analyse…"></textarea>
+      </div>
+
+      <!-- Config analyse -->
+      <div class="ia-card" style="margin-bottom:12px">
+        <div class="ia-card-label">⚙️ Configuration</div>
+        <div class="ia-config-grid">
+          <div>
+            <label class="ia-label">Matière détectée</label>
+            <select id="ia-matiere-sel" class="ia-select">
+              <option value="">— Auto-détection —</option>
+              <option>Philosophie</option><option>Maths</option><option>Chimie</option>
+              <option>SVT</option><option>Physique</option><option>Français</option>
+              <option>Créole</option><option>Sciences Sociales</option><option>Économie</option>
+            </select>
+          </div>
+          <div>
+            <label class="ia-label">Niveau cible</label>
+            <select id="ia-niveau-sel" class="ia-select">
+              <option value="auto">— Auto —</option>
+              <option value="facile">Facile</option>
+              <option value="moyen">Moyen</option>
+              <option value="difficile">Difficile</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <label class="ia-label">Titre de la technique (optionnel)</label>
+          <input id="ia-titre-input" class="ia-input" type="text"
+            placeholder="Laisse vide pour génération automatique par l'IA">
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div id="ia-progress-zone" style="display:none">
+        <div class="ia-progress-bar"><div class="ia-progress-fill" id="ia-progress-fill"></div></div>
+        <div class="ia-progress-label" id="ia-progress-label">Analyse en cours…</div>
+      </div>
+
+      <button class="ia-btn-primary" id="ia-analyze-btn" onclick="IAEX.analyze()">
+        🤖 Lancer l'analyse IA
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TAB : BROUILLONS ─────────────────────────────────── -->
+  <div class="ia-tab-panel" id="iapanel-drafts">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-size:.8rem;color:var(--g400)">Valide ou modifie avant publication</div>
+      <button class="ia-btn-ghost" onclick="IAEX.loadDrafts()">⟳ Actualiser</button>
+    </div>
+    <div id="ia-drafts-list">
+      <div class="ia-empty">Aucun brouillon. Lance une analyse d'abord.</div>
+    </div>
+  </div>
+
+  <!-- ── TAB : PUBLIÉES ───────────────────────────────────── -->
+  <div class="ia-tab-panel" id="iapanel-published">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-size:.8rem;color:var(--g400)">Techniques validées et publiées</div>
+      <button class="ia-btn-ghost" onclick="IAEX.loadPublished()">⟳ Actualiser</button>
+    </div>
+    <div id="ia-published-list">
+      <div class="ia-empty">Aucune technique publiée.</div>
+    </div>
+  </div>
+
+  <!-- ── TAB : HISTORIQUE ─────────────────────────────────── -->
+  <div class="ia-tab-panel" id="iapanel-history">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-size:.8rem;color:var(--g400)">Fichiers uploadés et analysés</div>
+      <button class="ia-btn-ghost" onclick="IAEX.loadHistory()">⟳ Actualiser</button>
+    </div>
+    <div id="ia-history-list">
+      <div class="ia-empty">Aucun fichier uploadé.</div>
+    </div>
+  </div>
+
+  <!-- ── MODAL ÉDITION BROUILLON ──────────────────────────── -->
+  <div class="ia-modal-overlay" id="ia-edit-overlay" onclick="if(event.target===this)IAEX.closeEdit()">
+    <div class="ia-modal-box">
+      <div class="ia-modal-head">
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1rem">✏️ Modifier le brouillon</div>
+        <button class="ia-btn-ghost" onclick="IAEX.closeEdit()">✕</button>
+      </div>
+      <div class="ia-modal-body">
+        <input type="hidden" id="ia-edit-id">
+        <label class="ia-label">Titre</label>
+        <input class="ia-input" id="ia-edit-titre" type="text" style="margin-bottom:10px">
+        <label class="ia-label">Matière</label>
+        <select class="ia-select" id="ia-edit-matiere" style="margin-bottom:10px">
+          <option>Philosophie</option><option>Maths</option><option>Chimie</option>
+          <option>SVT</option><option>Physique</option><option>Français</option>
+          <option>Créole</option><option>Sciences Sociales</option><option>Économie</option>
+        </select>
+        <label class="ia-label">Niveau</label>
+        <select class="ia-select" id="ia-edit-niveau" style="margin-bottom:10px">
+          <option value="facile">Facile</option>
+          <option value="moyen">Moyen</option>
+          <option value="difficile">Difficile</option>
+        </select>
+        <label class="ia-label">Contenu JSON (structure technique)</label>
+        <textarea class="ia-textarea" id="ia-edit-contenu" rows="12"
+          style="font-family:monospace;font-size:.78rem"></textarea>
+      </div>
+      <div class="ia-modal-foot">
+        <button class="ia-btn-ghost" onclick="IAEX.closeEdit()">Annuler</button>
+        <button class="ia-btn-primary" onclick="IAEX.saveDraft()">💾 Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+  `;
+
+  pageBody.appendChild(sec);
+});
+</script>
+
+<!-- CSS -->
+<style>
+/* ── IA ANALYSE EXAMENS ─────────────────────────────────── */
+.ia-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.ia-tab{padding:8px 14px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card);color:var(--g400);font-family:'Syne',sans-serif;
+  font-weight:700;font-size:.78rem;cursor:pointer;transition:all .2s;position:relative}
+.ia-tab.active{background:rgba(0,229,255,.12);border-color:var(--accent);color:var(--accent)}
+.ia-tab-panel{display:none}
+.ia-tab-panel.active{display:block;animation:fadeInUp .25s ease}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* Dropzone */
+.ia-dropzone{border:2px dashed var(--border);border-radius:16px;
+  padding:36px 20px;text-align:center;cursor:pointer;transition:all .25s;
+  background:var(--card)}
+.ia-dropzone.drag,.ia-dropzone:hover{border-color:var(--accent);background:rgba(0,229,255,.04)}
+.ia-dropzone-icon{font-size:2.5rem;margin-bottom:10px}
+.ia-dropzone-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin-bottom:4px}
+.ia-dropzone-sub{font-size:.78rem;color:var(--g400);margin-bottom:16px}
+.ia-upload-btn{display:inline-block;padding:9px 20px;border-radius:10px;
+  background:rgba(0,229,255,.12);border:1px solid var(--accent);color:var(--accent);
+  font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;transition:all .2s}
+.ia-upload-btn:hover{background:rgba(0,229,255,.22)}
+
+/* Preview */
+.ia-preview-header{display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;padding:10px 14px;background:var(--card);border-radius:12px;
+  border:1px solid var(--border)}
+.ia-preview-info{font-size:.82rem;color:var(--g300)}
+
+/* Cards / inputs */
+.ia-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
+.ia-card-label{font-family:'Syne',sans-serif;font-weight:700;font-size:.76rem;
+  color:var(--g400);letter-spacing:.6px;text-transform:uppercase;margin-bottom:10px}
+.ia-config-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.ia-config-grid{grid-template-columns:1fr}}
+.ia-label{display:block;font-size:.76rem;color:var(--g400);margin-bottom:4px}
+.ia-select,.ia-input,.ia-textarea{width:100%;padding:9px 12px;border-radius:10px;
+  border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);
+  font-family:'Inter',sans-serif;font-size:.85rem;outline:none;transition:border .2s}
+.ia-select:focus,.ia-input:focus,.ia-textarea:focus{border-color:var(--accent)}
+.ia-textarea{resize:vertical;min-height:120px}
+
+/* Progress */
+.ia-progress-bar{height:6px;background:rgba(255,255,255,.08);border-radius:100px;overflow:hidden;margin-bottom:6px}
+.ia-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#00C853);
+  border-radius:100px;width:0%;transition:width .4s ease}
+.ia-progress-label{font-size:.78rem;color:var(--g400);text-align:center;margin-bottom:12px}
+
+/* Buttons */
+.ia-btn-primary{width:100%;padding:13px;border-radius:12px;border:none;
+  background:linear-gradient(135deg,rgba(0,229,255,.2),rgba(0,200,83,.15));
+  color:var(--accent);font-family:'Syne',sans-serif;font-weight:800;font-size:.92rem;
+  cursor:pointer;transition:all .2s;border:1px solid rgba(0,229,255,.25)}
+.ia-btn-primary:hover{background:linear-gradient(135deg,rgba(0,229,255,.3),rgba(0,200,83,.25))}
+.ia-btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.ia-btn-ghost{padding:7px 14px;border-radius:9px;border:1px solid var(--border);
+  background:none;color:var(--g400);font-size:.8rem;cursor:pointer;transition:all .2s}
+.ia-btn-ghost:hover{border-color:var(--g400);color:var(--text)}
+.ia-btn-ok{padding:7px 14px;border-radius:9px;border:1px solid rgba(0,200,83,.3);
+  background:rgba(0,200,83,.1);color:var(--ok);font-size:.8rem;cursor:pointer;transition:all .2s}
+.ia-btn-danger{padding:7px 14px;border-radius:9px;border:1px solid rgba(255,61,87,.3);
+  background:rgba(255,61,87,.1);color:var(--err);font-size:.8rem;cursor:pointer;transition:all .2s}
+.ia-btn-publish{padding:7px 14px;border-radius:9px;border:1px solid rgba(255,214,0,.3);
+  background:rgba(255,214,0,.1);color:var(--accent2);font-size:.8rem;cursor:pointer;transition:all .2s}
+
+/* Draft / published cards */
+.ia-item-card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:14px;margin-bottom:10px;animation:fadeInUp .2s ease}
+.ia-item-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;color:var(--text);margin-bottom:4px}
+.ia-item-meta{font-size:.72rem;color:var(--g400);margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px}
+.ia-item-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ia-confidence{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;
+  border-radius:100px;font-size:.68rem;font-weight:700}
+.ia-conf-high{background:rgba(0,200,83,.15);color:#00C853}
+.ia-conf-mid{background:rgba(255,179,0,.15);color:#FFB300}
+.ia-conf-low{background:rgba(255,61,87,.15);color:#FF3D57}
+.ia-badge{display:inline-block;background:var(--err);color:#fff;border-radius:100px;
+  font-size:.65rem;font-weight:700;padding:1px 6px;margin-left:4px}
+.ia-status-draft{color:var(--warn);font-weight:700}
+.ia-status-published{color:var(--ok);font-weight:700}
+.ia-empty{text-align:center;padding:32px;color:var(--g600);font-size:.85rem}
+.ia-warn-box{background:rgba(255,179,0,.08);border:1px solid rgba(255,179,0,.25);
+  border-radius:10px;padding:10px 14px;font-size:.78rem;color:var(--warn);margin-bottom:12px}
+
+/* History table */
+.ia-table{width:100%;border-collapse:collapse;font-size:.78rem}
+.ia-table th{text-align:left;padding:8px 10px;color:var(--g400);
+  font-family:'Syne',sans-serif;font-weight:700;font-size:.7rem;letter-spacing:.5px;
+  border-bottom:1px solid var(--border)}
+.ia-table td{padding:9px 10px;border-bottom:1px solid var(--border);color:var(--g300)}
+.ia-table tr:last-child td{border-bottom:none}
+
+/* Modal */
+.ia-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:6000;
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  opacity:0;pointer-events:none;transition:opacity .25s}
+.ia-modal-overlay.show{opacity:1;pointer-events:all}
+.ia-modal-box{background:var(--bg2);border-radius:18px;width:100%;max-width:600px;
+  max-height:90vh;display:flex;flex-direction:column;border:1px solid var(--border);
+  transform:translateY(20px);transition:transform .25s}
+.ia-modal-overlay.show .ia-modal-box{transform:translateY(0)}
+.ia-modal-head{padding:16px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between}
+.ia-modal-body{padding:16px 18px;overflow-y:auto;flex:1}
+.ia-modal-foot{padding:12px 18px;border-top:1px solid var(--border);
+  display:flex;gap:10px;justify-content:flex-end}
+</style>
+
+<!-- JS MODULE IAEX -->
+<script>
+/* ════════════════════════════════════════════════════════════
+   MODULE IAEX — IA Analyse Examens
+   baccPRO Admin Panel — Production Ready
+   ════════════════════════════════════════════════════════════ */
+var IAEX = (function(){
+
+  /* ── État ───────────────────────────────────────────────── */
+  var _state = {
+    file:          null,
+    extractedText: '',
+    matiere:       '',
+    niveau:        'moyen',
+    analysing:     false,
+    drafts:        [],
+    published:     [],
+    history:       [],
+    editingId:     null,
+  };
+
+  var _initialized = false;
+
+  /* ── Utilitaires ────────────────────────────────────────── */
+  function _log(msg){ console.log('[IAEX] ' + msg); }
+  function _err(msg){ console.error('[IAEX] ❌ ' + msg); }
+  function _toast(msg, t){ if(typeof showToast==='function') showToast(msg, t||'info'); }
+  function _loader(on){ if(typeof showLoader==='function'){ on ? showLoader() : hideLoader(); } }
+  function _fmtDate(d){ return d ? new Date(d).toLocaleDateString('fr-FR') : '—'; }
+  function _token(){ return (typeof State!=='undefined' && State.adminToken) ? State.adminToken : ''; }
+
+  function _progress(pct, label){
+    var bar  = document.getElementById('ia-progress-fill');
+    var lbl  = document.getElementById('ia-progress-label');
+    var zone = document.getElementById('ia-progress-zone');
+    if(zone) zone.style.display = pct >= 0 ? 'block' : 'none';
+    if(bar)  bar.style.width = pct + '%';
+    if(lbl)  lbl.textContent = label || '';
+  }
+
+  function _confClass(score){
+    if(score >= 75) return 'ia-conf-high';
+    if(score >= 50) return 'ia-conf-mid';
+    return 'ia-conf-low';
+  }
+
+  /* ── Hash fichier (anti-doublon) ────────────────────────── */
+  function _hashStr(str){
+    var h = 0;
+    for(var i=0;i<Math.min(str.length,2000);i++){
+      h = ((h<<5)-h) + str.charCodeAt(i);
+      h |= 0;
+    }
+    return Math.abs(h).toString(16);
+  }
+
+  /* ── Init ───────────────────────────────────────────────── */
+  function init(){
+    if(_initialized){ loadDrafts(); return; }
+    _initialized = true;
+    _log('Initialisation du module');
+    loadDrafts();
+  }
+
+  /* ── TABS ───────────────────────────────────────────────── */
+  function showTab(id, btn){
+    document.querySelectorAll('.ia-tab-panel').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.ia-tab').forEach(b=>b.classList.remove('active'));
+    var panel = document.getElementById('iapanel-' + id);
+    if(panel) panel.classList.add('active');
+    if(btn)   btn.classList.add('active');
+    if(id==='drafts')    loadDrafts();
+    if(id==='published') loadPublished();
+    if(id==='history')   loadHistory();
+  }
+
+  /* ════════════════════════════════════════════════════════
+     ÉTAPE 1 — UPLOAD & EXTRACTION
+     ════════════════════════════════════════════════════════ */
+
+  function handleDrop(e){
+    e.preventDefault();
+    document.getElementById('ia-dropzone').classList.remove('drag');
+    var file = e.dataTransfer.files[0];
+    if(file) handleFile(file);
+  }
+
+  function handleFile(file){
+    if(!file){ return; }
+    var allowed = ['application/pdf','image/png','image/jpeg','image/jpg','text/plain'];
+    if(!allowed.includes(file.type) && !file.name.match(/\.(pdf|png|jpg|jpeg|txt)$/i)){
+      _toast('Format non supporté. Utilise PDF, PNG, JPG ou TXT.', 'error'); return;
+    }
+    if(file.size > 10*1024*1024){
+      _toast('Fichier trop grand (max 10 Mo).', 'error'); return;
+    }
+
+    _state.file = file;
+    _log('Fichier sélectionné : ' + file.name + ' (' + (file.size/1024).toFixed(0) + ' Ko)');
+
+    // Afficher la zone preview
+    document.getElementById('ia-dropzone').style.display    = 'none';
+    document.getElementById('ia-preview-zone').style.display = 'block';
+    document.getElementById('ia-preview-info').innerHTML =
+      '📄 <strong>' + file.name + '</strong> · ' + (file.size/1024).toFixed(0) + ' Ko · ' + file.type;
+
+    _extractText(file);
+  }
+
+  function _extractText(file){
+    _progress(10, 'Extraction du texte…');
+    var btn = document.getElementById('ia-analyze-btn');
+    if(btn) btn.disabled = true;
+
+    var reader = new FileReader();
+
+    if(file.type === 'text/plain'){
+      // TXT direct
+      reader.onload = function(e){
+        _onTextExtracted(e.target.result);
+      };
+      reader.readAsText(file, 'UTF-8');
+
+    } else if(file.type === 'application/pdf'){
+      // PDF → envoi au serveur GAS pour extraction
+      reader.onload = function(e){
+        var b64 = e.target.result.split(',')[1];
+        _progress(25, 'Envoi au serveur pour extraction PDF…');
+        google.script.run
+          .withSuccessHandler(function(res){
+            if(res && res.success && res.text){
+              _onTextExtracted(res.text);
+            } else {
+              _toast('Extraction PDF échouée. Colle le texte manuellement.', 'error');
+              _progress(-1);
+              if(btn) btn.disabled = false;
+            }
+          })
+          .withFailureHandler(function(e){
+            _err('extractPdfText: ' + e.message);
+            _toast('Erreur extraction PDF. Colle le texte manuellement.', 'error');
+            _progress(-1);
+            if(btn) btn.disabled = false;
+          })
+          .extractPdfText({ base64: b64, filename: file.name, token: _token() });
+      };
+      reader.readAsDataURL(file);
+
+    } else {
+      // Image → OCR via serveur GAS (Vision API ou Tesseract)
+      reader.onload = function(e){
+        var b64 = e.target.result.split(',')[1];
+        _progress(25, 'OCR image en cours…');
+        google.script.run
+          .withSuccessHandler(function(res){
+            if(res && res.success && res.text){
+              _onTextExtracted(res.text);
+            } else {
+              _toast('OCR échoué. Colle le texte manuellement.', 'error');
+              _progress(-1);
+              if(btn) btn.disabled = false;
+            }
+          })
+          .withFailureHandler(function(e){
+            _err('ocrImage: ' + e.message);
+            _toast('Erreur OCR. Colle le texte manuellement.', 'error');
+            _progress(-1);
+            if(btn) btn.disabled = false;
+          })
+          .ocrImageText({ base64: b64, filename: file.name, token: _token() });
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  function _onTextExtracted(text){
+    _state.extractedText = text;
+    var ta = document.getElementById('ia-extracted-text');
+    if(ta) ta.value = text;
+    _progress(50, 'Texte extrait — auto-détection de la matière…');
+    _autoDetectMatiere(text);
+    var btn = document.getElementById('ia-analyze-btn');
+    if(btn) btn.disabled = false;
+    setTimeout(function(){ _progress(-1); }, 1500);
+    _log('Texte extrait : ' + text.length + ' caractères');
+  }
+
+  function _autoDetectMatiere(text){
+    var t = text.toLowerCase();
+    var scores = {
+      Philosophie:   (t.match(/\b(liberté|morale|philosophi|dissertation|thèse|antithèse|platon|descartes|kant|sartre)\b/g)||[]).length,
+      Maths:         (t.match(/\b(suite|dérivée|limite|probabilité|matric|équation|logarithme|fonction|vecteur|démontr)\b/g)||[]).length,
+      Chimie:        (t.match(/\b(molécule|réaction|oxydation|acide|base|ph|titrage|alcool|ester|chimie)\b/g)||[]).length,
+      SVT:           (t.match(/\b(cellule|adn|protéine|neurone|mitose|chlorophylle|écosystème|svt|biologie|génétique)\b/g)||[]).length,
+      Physique:      (t.match(/\b(force|courant|tension|résistance|optique|lumière|newton|électricité|physique|énergie)\b/g)||[]).length,
+      Français:      (t.match(/\b(texte|auteur|commentaire|roman|personnage|registre|métaphore|littérature|narrateur)\b/g)||[]).length,
+      Créole:        (t.match(/\b(kreyòl|ayisyen|lang|rédaksyon|litera|pawòl)\b/g)||[]).length,
+      'Sciences Sociales': (t.match(/\b(société|social|stratification|institution|norme|mobilité|haïti|groupe)\b/g)||[]).length,
+      Économie:      (t.match(/\b(marché|offre|demande|pib|inflation|économi|prix|production|consommation)\b/g)||[]).length,
+    };
+    var best = Object.entries(scores).sort((a,b)=>b[1]-a[1])[0];
+    if(best && best[1] > 0){
+      var sel = document.getElementById('ia-matiere-sel');
+      if(sel){
+        for(var i=0;i<sel.options.length;i++){
+          if(sel.options[i].value === best[0]){ sel.selectedIndex=i; break; }
+        }
+        _state.matiere = best[0];
+        _log('Matière auto-détectée : ' + best[0] + ' (score ' + best[1] + ')');
+      }
+    }
+  }
+
+  function resetUpload(){
+    _state.file = null;
+    _state.extractedText = '';
+    document.getElementById('ia-dropzone').style.display     = 'block';
+    document.getElementById('ia-preview-zone').style.display = 'none';
+    document.getElementById('ia-extracted-text').value       = '';
+    document.getElementById('ia-file-input').value           = '';
+    _progress(-1);
+    _log('Upload réinitialisé');
+  }
+
+  /* ════════════════════════════════════════════════════════
+     ÉTAPE 2 — ANALYSE IA (Claude API via GAS)
+     ════════════════════════════════════════════════════════ */
+
+  function analyze(){
+    var text = document.getElementById('ia-extracted-text').value.trim();
+    if(!text || text.length < 50){
+      _toast('Le texte extrait est trop court. Colle le contenu de l\'examen.', 'error'); return;
+    }
+    if(_state.analysing){ return; }
+
+    _state.analysing = true;
+    var btn = document.getElementById('ia-analyze-btn');
+    if(btn){ btn.disabled=true; btn.textContent='⏳ Analyse en cours…'; }
+
+    // Récupérer config
+    var matiere = document.getElementById('ia-matiere-sel').value || 'Inconnue';
+    var niveau  = document.getElementById('ia-niveau-sel').value  || 'moyen';
+    var titre   = document.getElementById('ia-titre-input').value.trim();
+
+    // Hash pour anti-doublon
+    var docHash = _hashStr(text);
+
+    _progress(10, 'Préparation du prompt IA…');
+
+    // Construire le prompt
+    var prompt = _buildPrompt(text, matiere, niveau, titre);
+
+    _progress(30, 'Envoi à l\'IA…');
+
+    // Appel GAS → Claude API
+    google.script.run
+      .withSuccessHandler(function(res){
+        _state.analysing = false;
+        if(btn){ btn.disabled=false; btn.textContent='🤖 Lancer l\'analyse IA'; }
+        _progress(90, 'Traitement du résultat…');
+
+        if(!res || !res.success){
+          _toast('Erreur IA : ' + (res && res.message ? res.message : 'Réponse vide'), 'error');
+          _progress(-1);
+          return;
+        }
+
+        _progress(100, 'Sauvegarde en brouillon…');
+        _log('Analyse IA reçue — confiance : ' + (res.confidence||'?') + '%');
+
+        // Sauvegarder le brouillon
+        _saveDraftToServer({
+          matiere:    matiere,
+          niveau:     niveau,
+          titre:      res.titre || titre || ('Technique ' + matiere),
+          contenu:    res.contenu,
+          confidence: res.confidence || 70,
+          docHash:    docHash,
+          filename:   _state.file ? _state.file.name : 'texte-manuel',
+        });
+      })
+      .withFailureHandler(function(e){
+        _state.analysing = false;
+        if(btn){ btn.disabled=false; btn.textContent='🤖 Lancer l\'analyse IA'; }
+        _err('analyzeExam failure: ' + e.message);
+        _toast('Erreur : ' + e.message, 'error');
+        _progress(-1);
+      })
+      .analyzeExamWithAI({
+        text:     text.substring(0, 8000), // limite tokens
+        matiere:  matiere,
+        niveau:   niveau,
+        titre:    titre,
+        docHash:  docHash,
+        token:    _token()
+      });
+  }
+
+  function _buildPrompt(text, matiere, niveau, titre){
+    // Ce prompt est envoyé côté GAS à l'API Claude
+    return [
+      'Tu es un expert pédagogique haïtien spécialisé dans la préparation au Baccalauréat.',
+      'Analyse cet examen passé de ' + matiere + ' et génère une technique d\'examen pédagogique.',
+      '',
+      'RÈGLES STRICTES :',
+      '- NE JAMAIS reproduire le texte de l\'examen mot pour mot',
+      '- Synthétise et génère du contenu pédagogique ORIGINAL',
+      '- Détecte les patterns, types de questions, pièges récurrents',
+      '- Le niveau cible est : ' + niveau,
+      titre ? '- Titre suggéré : ' + titre : '',
+      '',
+      'FORMAT DE RÉPONSE (JSON uniquement, sans markdown) :',
+      '{"titre":"...","matiere":"' + matiere + '","niveau":"' + niveau + '",',
+      '"confidence":85,',
+      '"contenu":{',
+      '  "intro":"...",',
+      '  "etapes":[{"titre":"...","texte":"..."}],',
+      '  "pieges":["..."],',
+      '  "astuces":["..."],',
+      '  "exemple":{"titre":"...","texte":"..."}',
+      '}}',
+      '',
+      'TEXTE DE L\'EXAMEN À ANALYSER :',
+      text.substring(0, 6000)
+    ].join('\n');
+  }
+
+  function _saveDraftToServer(data){
+    google.script.run
+      .withSuccessHandler(function(res){
+        _progress(-1);
+        if(res && res.success){
+          _toast('✅ Brouillon sauvegardé !', 'success');
+          _log('Brouillon ID : ' + res.id);
+          resetUpload();
+          showTab('drafts', document.getElementById('iatab-drafts'));
+          loadDrafts();
+        } else {
+          _toast('Erreur sauvegarde : ' + (res&&res.message||'?'), 'error');
+        }
+      })
+      .withFailureHandler(function(e){
+        _progress(-1);
+        _err('saveDraft failure: ' + e.message);
+        _toast('Erreur sauvegarde : ' + e.message, 'error');
+      })
+      .saveIATechniqueDraft(Object.assign(data, { token: _token() }));
+  }
+
+  /* ════════════════════════════════════════════════════════
+     ÉTAPE 3 — BROUILLONS
+     ════════════════════════════════════════════════════════ */
+
+  function loadDrafts(){
+    var list = document.getElementById('ia-drafts-list');
+    if(!list) return;
+    list.innerHTML = '<div class="ia-empty">Chargement…</div>';
+
+    google.script.run
+      .withSuccessHandler(function(res){
+        if(!res || !res.success || !res.items || !res.items.length){
+          list.innerHTML = '<div class="ia-empty">Aucun brouillon. Lance une analyse d\'abord.</div>';
+          _updateDraftsBadge(0);
+          return;
+        }
+        _state.drafts = res.items;
+        _updateDraftsBadge(res.items.length);
+        list.innerHTML = res.items.map(function(item){
+          return _renderDraftCard(item);
+        }).join('');
+      })
+      .withFailureHandler(function(e){
+        list.innerHTML = '<div class="ia-empty" style="color:var(--err)">Erreur : ' + e.message + '</div>';
+      })
+      .getIATechniques({ status: 'draft', token: _token() });
+  }
+
+  function _updateDraftsBadge(n){
+    var badge = document.getElementById('ia-drafts-count');
+    if(!badge) return;
+    badge.textContent = n;
+    badge.style.display = n > 0 ? 'inline-block' : 'none';
+  }
+
+  function _renderDraftCard(item){
+    var conf      = parseInt(item.confidence_score) || 0;
+    var confClass = _confClass(conf);
+    var lowConf   = conf < 60;
+    return '<div class="ia-item-card" id="iacard-' + item.id + '">' +
+      (lowConf ? '<div class="ia-warn-box">⚠️ Confiance faible (' + conf + '%) — Révision admin recommandée</div>' : '') +
+      '<div class="ia-item-title">' + (item.titre||'Sans titre') + '</div>' +
+      '<div class="ia-item-meta">' +
+        '<span>📚 ' + (item.matiere||'?') + '</span>' +
+        '<span>🎯 ' + (item.niveau||'?') + '</span>' +
+        '<span class="ia-confidence ' + confClass + '">🤖 ' + conf + '% confiance</span>' +
+        (item.source_exam_count ? '<span>📄 basé sur ' + item.source_exam_count + ' examen(s)</span>' : '') +
+        '<span>📅 ' + _fmtDate(item.created_at) + '</span>' +
+      '</div>' +
+      '<div class="ia-item-actions">' +
+        '<button class="ia-btn-ghost"  onclick="IAEX.openEdit(\'' + item.id + '\')">✏️ Modifier</button>' +
+        '<button class="ia-btn-ok"     onclick="IAEX.approveDraft(\'' + item.id + '\')">✅ Valider</button>' +
+        '<button class="ia-btn-publish" onclick="IAEX.publishDraft(\'' + item.id + '\')">🚀 Publier</button>' +
+        '<button class="ia-btn-danger" onclick="IAEX.deleteDraft(\'' + item.id + '\')">🗑️ Supprimer</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function approveDraft(id){
+    _loader(true);
+    google.script.run
+      .withSuccessHandler(function(res){
+        _loader(false);
+        if(res&&res.success){ _toast('✅ Brouillon validé', 'success'); loadDrafts(); }
+        else _toast('Erreur : ' + (res&&res.message||'?'), 'error');
+      })
+      .withFailureHandler(function(e){ _loader(false); _toast('Erreur : '+e.message,'error'); })
+      .updateIATechniqueStatus({ id: id, status: 'approved', token: _token() });
+  }
+
+  function publishDraft(id){
+    if(!confirm('Publier cette technique dans "Techniques d\'examen" ?')) return;
+    _loader(true);
+    google.script.run
+      .withSuccessHandler(function(res){
+        _loader(false);
+        if(res&&res.success){ _toast('🚀 Technique publiée !', 'success'); loadDrafts(); loadPublished(); }
+        else _toast('Erreur : ' + (res&&res.message||'?'), 'error');
+      })
+      .withFailureHandler(function(e){ _loader(false); _toast('Erreur : '+e.message,'error'); })
+      .updateIATechniqueStatus({ id: id, status: 'published', token: _token() });
+  }
+
+  function deleteDraft(id){
+    if(!confirm('Supprimer ce brouillon définitivement ?')) return;
+    _loader(true);
+    google.script.run
+      .withSuccessHandler(function(res){
+        _loader(false);
+        if(res&&res.success){ _toast('Brouillon supprimé', 'info'); loadDrafts(); }
+        else _toast('Erreur : ' + (res&&res.message||'?'), 'error');
+      })
+      .withFailureHandler(function(e){ _loader(false); _toast('Erreur : '+e.message,'error'); })
+      .deleteIATechnique({ id: id, token: _token() });
+  }
+
+  /* ── Édition ────────────────────────────────────────────── */
+  function openEdit(id){
+    var item = _state.drafts.find(function(d){ return d.id===id; });
+    if(!item) return;
+    _state.editingId = id;
+    document.getElementById('ia-edit-id').value      = id;
+    document.getElementById('ia-edit-titre').value   = item.titre || '';
+    var matSel = document.getElementById('ia-edit-matiere');
+    for(var i=0;i<matSel.options.length;i++){
+      if(matSel.options[i].value===item.matiere){ matSel.selectedIndex=i; break; }
+    }
+    var nivSel = document.getElementById('ia-edit-niveau');
+    for(var j=0;j<nivSel.options.length;j++){
+      if(nivSel.options[j].value===item.niveau){ nivSel.selectedIndex=j; break; }
+    }
+    // Afficher le contenu JSON formaté
+    var contenu = item.contenu;
+    if(typeof contenu === 'string'){
+      try{ contenu = JSON.parse(contenu); }catch(e){}
+    }
+    document.getElementById('ia-edit-contenu').value = JSON.stringify(contenu, null, 2);
+    document.getElementById('ia-edit-overlay').classList.add('show');
+  }
+
+  function closeEdit(){
+    document.getElementById('ia-edit-overlay').classList.remove('show');
+    _state.editingId = null;
+  }
+
+  function saveDraft(){
+    var id     = document.getElementById('ia-edit-id').value;
+    var titre  = document.getElementById('ia-edit-titre').value.trim();
+    var matiere= document.getElementById('ia-edit-matiere').value;
+    var niveau = document.getElementById('ia-edit-niveau').value;
+    var raw    = document.getElementById('ia-edit-contenu').value.trim();
+
+    var contenu;
+    try{ contenu = JSON.parse(raw); }
+    catch(e){ _toast('JSON invalide dans le contenu. Corrige le format.', 'error'); return; }
+
+    _loader(true);
+    google.script.run
+      .withSuccessHandler(function(res){
+        _loader(false);
+        if(res&&res.success){
+          _toast('✅ Brouillon mis à jour', 'success');
+          closeEdit();
+          loadDrafts();
+        } else _toast('Erreur : '+(res&&res.message||'?'), 'error');
+      })
+      .withFailureHandler(function(e){ _loader(false); _toast('Erreur : '+e.message,'error'); })
+      .updateIATechnique({ id, titre, matiere, niveau, contenu: JSON.stringify(contenu), token: _token() });
+  }
+
+  /* ════════════════════════════════════════════════════════
+     PUBLIÉES
+     ════════════════════════════════════════════════════════ */
+
+  function loadPublished(){
+    var list = document.getElementById('ia-published-list');
+    if(!list) return;
+    list.innerHTML = '<div class="ia-empty">Chargement…</div>';
+
+    google.script.run
+      .withSuccessHandler(function(res){
+        if(!res||!res.success||!res.items||!res.items.length){
+          list.innerHTML = '<div class="ia-empty">Aucune technique publiée.</div>'; return;
+        }
+        _state.published = res.items;
+        list.innerHTML = res.items.map(function(item){
+          return '<div class="ia-item-card">' +
+            '<div class="ia-item-title">' + (item.titre||'?') + '</div>' +
+            '<div class="ia-item-meta">' +
+              '<span>📚 ' + (item.matiere||'?') + '</span>' +
+              '<span>🎯 ' + (item.niveau||'?') + '</span>' +
+              '<span class="ia-status-published">✅ Publiée</span>' +
+              '<span>📅 ' + _fmtDate(item.updated_at) + '</span>' +
+            '</div>' +
+            '<div class="ia-item-actions">' +
+              '<button class="ia-btn-danger" onclick="IAEX.unpublish(\'' + item.id + '\')">↩️ Dépublier</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      })
+      .withFailureHandler(function(e){
+        list.innerHTML = '<div class="ia-empty" style="color:var(--err)">Erreur : ' + e.message + '</div>';
+      })
+      .getIATechniques({ status: 'published', token: _token() });
+  }
+
+  function unpublish(id){
+    if(!confirm('Remettre cette technique en brouillon ?')) return;
+    _loader(true);
+    google.script.run
+      .withSuccessHandler(function(res){
+        _loader(false);
+        if(res&&res.success){ _toast('Remis en brouillon', 'info'); loadPublished(); loadDrafts(); }
+        else _toast('Erreur', 'error');
+      })
+      .withFailureHandler(function(e){ _loader(false); _toast('Erreur : '+e.message,'error'); })
+      .updateIATechniqueStatus({ id, status: 'draft', token: _token() });
+  }
+
+  /* ════════════════════════════════════════════════════════
+     HISTORIQUE UPLOADS
+     ════════════════════════════════════════════════════════ */
+
+  function loadHistory(){
+    var list = document.getElementById('ia-history-list');
+    if(!list) return;
+    list.innerHTML = '<div class="ia-empty">Chargement…</div>';
+
+    google.script.run
+      .withSuccessHandler(function(res){
+        if(!res||!res.success||!res.items||!res.items.length){
+          list.innerHTML = '<div class="ia-empty">Aucun fichier uploadé.</div>'; return;
+        }
+        _state.history = res.items;
+        list.innerHTML = '<table class="ia-table"><thead><tr>' +
+          '<th>Fichier</th><th>Matière</th><th>Confiance</th><th>Date</th><th>Statut</th>' +
+          '</tr></thead><tbody>' +
+          res.items.map(function(h){
+            var conf = parseInt(h.ai_confidence)||0;
+            return '<tr>' +
+              '<td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + h.filename + '">' + h.filename + '</td>' +
+              '<td>' + (h.matiere||'?') + '</td>' +
+              '<td><span class="ia-confidence ' + _confClass(conf) + '">' + conf + '%</span></td>' +
+              '<td>' + _fmtDate(h.date) + '</td>' +
+              '<td style="color:' + (h.processed?'var(--ok)':'var(--warn)') + '">' + (h.processed?'✅':'⏳') + '</td>' +
+              '</tr>';
+          }).join('') +
+          '</tbody></table>';
+      })
+      .withFailureHandler(function(e){
+        list.innerHTML = '<div class="ia-empty" style="color:var(--err)">Erreur : ' + e.message + '</div>';
+      })
+      .getExamUploadsHistory({ token: _token() });
+  }
+
+  /* ── API publique ────────────────────────────────────────── */
+  return {
+    init, showTab, handleDrop, handleFile, resetUpload,
+    analyze, loadDrafts, loadPublished, loadHistory,
+    approveDraft, publishDraft, deleteDraft, unpublish,
+    openEdit, closeEdit, saveDraft
+  };
+})();
+
+// ═══════════════════════════════════════════════════════════
+// CONFIG PAIEMENT — Admin
+// ═══════════════════════════════════════════════════════════
+function loadPayConfig() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.success) return;
+      const f = function(id, val) { const el = document.getElementById(id); if(el && val) el.value = val; };
+      f('cfg-moncash-num',  res.moncash_number);
+      f('cfg-moncash-name', res.moncash_name);
+      f('cfg-natcash-num',  res.natcash_number);
+      f('cfg-natcash-name', res.natcash_name);
+      f('cfg-price',        res.price);
+      renderFreeModeStatus(!!res.free_mode);
+    })
+    .withFailureHandler(function() {})
+    .getPaymentConfig({});
+}
+
+function renderFreeModeStatus(enabled) {
+  const statusEl = document.getElementById('free-mode-status');
+  const onBtn    = document.getElementById('btn-free-mode-on');
+  const offBtn   = document.getElementById('btn-free-mode-off');
+  if (statusEl) {
+    statusEl.textContent = enabled ? '🆓 Mode gratuit ACTIF' : '💳 Mode payant actif';
+    statusEl.style.background = enabled ? 'rgba(0,200,83,.15)' : 'rgba(255,255,255,.08)';
+    statusEl.style.color      = enabled ? 'var(--ok)' : 'var(--g300)';
+  }
+  if (onBtn)  onBtn.className  = enabled ? 'btn btn-ghost'   : 'btn btn-primary';
+  if (offBtn) offBtn.className = enabled ? 'btn btn-primary' : 'btn btn-ghost';
+}
+
+function setFreeModeAdmin(enabled) {
+  const label = enabled ? 'activer le mode gratuit (accès PRO pour tout le monde)' : 'repasser en mode payant (paiement/fondateur requis)';
+  if (!confirm('Confirmer : ' + label + ' ?')) return;
+  const msgEl = document.getElementById('free-mode-msg');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.success) {
+        renderFreeModeStatus(res.free_mode);
+        showToast(res.message || 'Mode mis à jour.', 'success');
+      } else {
+        showToast(res && res.message ? res.message : 'Erreur.', 'error');
+      }
+      if (msgEl) msgEl.style.display = 'none';
+    })
+    .withFailureHandler(function() { showToast('Erreur réseau.', 'error'); if (msgEl) msgEl.style.display = 'none'; })
+    .setFreeMode({ token: State.adminToken, enabled: enabled });
+}
+
+function savePayConfig() {
+  const params = {
+    token         : State.adminToken,
+    moncash_number: (document.getElementById('cfg-moncash-num')  ||{}).value || '',
+    moncash_name  : (document.getElementById('cfg-moncash-name') ||{}).value || '',
+    natcash_number: (document.getElementById('cfg-natcash-num')  ||{}).value || '',
+    natcash_name  : (document.getElementById('cfg-natcash-name') ||{}).value || '',
+    price         : (document.getElementById('cfg-price')        ||{}).value || 250,
+  };
+  const msgEl = document.getElementById('cfg-msg');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (msgEl) { msgEl.style.display='block'; msgEl.style.color = res && res.success ? 'var(--ok)' : 'var(--err)'; msgEl.textContent = res && res.success ? '✅ Config sauvegardée !' : '❌ Erreur.'; setTimeout(()=>{ msgEl.style.display='none'; }, 3000); }
+      if (res && res.success) showToast('Config sauvegardée !', 'success');
+    })
+    .withFailureHandler(function() { showToast('Erreur réseau.', 'error'); })
+    .savePaymentConfig(params);
+}
+
+// ═══════════════════════════════════════════════════════════
+// GESTION DES PAIEMENTS — Admin
+// ═══════════════════════════════════════════════════════════
+var _allPaymentsAdmin = [];
+var _payFilterAdmin   = 'pending';
+
+function loadAdminPayments() {
+  const list = document.getElementById('pay-list');
+  if (list) list.innerHTML = '<div style="text-align:center;color:var(--g400);padding:32px">Chargement…</div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.success) { showToast('Erreur chargement paiements.', 'error'); return; }
+      _allPaymentsAdmin = res.payments || [];
+      const s = res.stats || {};
+      const ep = document.getElementById('pay-stat-pending');
+      const ea = document.getElementById('pay-stat-approved');
+      const er = document.getElementById('pay-stat-revenue');
+      if (ep) ep.textContent = s.pending  || 0;
+      if (ea) ea.textContent = s.approved || 0;
+      if (er) er.textContent = (s.revenue || 0) + ' HTG';
+      // Badge nav
+      const badge = document.getElementById('payments-badge');
+      if (badge) { badge.textContent = s.pending || 0; badge.style.display = s.pending > 0 ? '' : 'none'; }
+      renderPayments(_payFilterAdmin);
+    })
+    .withFailureHandler(function() { showToast('Erreur réseau paiements.', 'error'); })
+    .getAdminPayments({ token: State.adminToken });
+}
+
+function filterPayments(status) {
+  _payFilterAdmin = status;
+  ['pending','approved','rejected','all'].forEach(function(s) {
+    const btn = document.getElementById('ptab-' + s);
+    if (btn) btn.className = s === status
+      ? 'btn btn-primary active-pay-tab'
+      : 'btn btn-ghost';
+    if (btn) btn.style.cssText = 'padding:5px 14px;font-size:.75rem;border-radius:8px';
+  });
+  renderPayments(status);
+}
+
+function renderPayments(filter) {
+  const list = document.getElementById('pay-list');
+  if (!list) return;
+  const filtered = filter === 'all' ? _allPaymentsAdmin
+    : _allPaymentsAdmin.filter(p => p.status === filter);
+  if (!filtered.length) {
+    list.innerHTML = '<div style="text-align:center;color:var(--g400);padding:40px">Aucun paiement</div>';
+    return;
+  }
+  const labels = { pending:'En attente', approved:'Approuvé', rejected:'Rejeté' };
+  const methodIcons = { moncash:'📱', natcash:'💳', MonCash:'📱', NatCash:'💳' };
+  list.innerHTML = filtered.map(p => {
+    const pid  = p.id || '';
+    const icon = methodIcons[p.method] || '💳';
+    const proof = p.proof_image
+      ? `<div style="margin-bottom:10px"><div style="font-size:.72rem;color:var(--g400);margin-bottom:6px;font-weight:700">📸 PREUVE DE PAIEMENT</div><img src="${p.proof_image}" class="pay-proof-thumb" onclick="openProofModal('${pid}')" title="Cliquer pour agrandir"></div>`
+      : '<div style="font-size:.78rem;color:var(--g400);margin-bottom:10px;padding:8px;background:rgba(255,61,87,.06);border-radius:8px">⚠️ Aucune preuve jointe</div>';
+    const actions = p.status === 'pending'
+      ? `<div class="pay-card-actions"><button class="btn-approve" onclick="adminApprovePayment('${pid}')">✅ Approuver & Activer PRO</button><button class="btn-reject" onclick="adminRejectPayment('${pid}')">❌ Rejeter</button></div>`
+      : (p.admin_note ? `<div style="font-size:.78rem;color:var(--g400)">📝 Note admin : ${p.admin_note}</div>` : '');
+    return `<div class="pay-card" id="paycard-${pid}">
+      <div class="pay-card-header">
+        <div><div class="pay-card-email">${icon} ${p.email || '—'}</div><div style="font-size:.72rem;color:var(--g400);margin-top:2px">${p.name || ''}</div></div>
+        <span class="pay-card-status ${p.status}">${labels[p.status] || p.status}</span>
+      </div>
+      <div class="pay-card-grid">
+        <div><span>Méthode</span><br>${p.method || '—'}</div>
+        <div><span>Montant</span><br><strong style="color:var(--accent2)">${p.amount || '—'} HTG</strong></div>
+        <div><span>Référence</span><br><code style="font-size:.78rem;color:var(--accent)">${p.reference || '—'}</code></div>
+        <div><span>Date</span><br>${p.date || '—'}</div>
+      </div>
+      ${p.note ? `<div style="font-size:.78rem;color:var(--g300);margin-bottom:10px">💬 ${p.note}</div>` : ''}
+      ${proof}
+      ${actions}
+    </div>`;
+  }).join('');
+  // Store proof images for modal
+  window._proofImgMap = {};
+  filtered.forEach(p => { if (p.proof_image) window._proofImgMap[p.id] = p.proof_image; });
+}
+
+function openProofModal(pid) {
+  const img = (window._proofImgMap || {})[pid];
+  if (!img) return;
+  const modal = document.getElementById('proof-modal');
+  const mimg  = document.getElementById('proof-modal-img');
+  if (mimg)  mimg.src = img;
+  if (modal) modal.classList.add('show');
+}
+
+function closeProofModal() {
+  const modal = document.getElementById('proof-modal');
+  if (modal) modal.classList.remove('show');
+}
+
+function adminApprovePayment(pid) {
+  if (!confirm('Approuver ce paiement et activer le compte PRO de cet utilisateur ?')) return;
+  const card = document.getElementById('paycard-' + pid);
+  if (card) card.style.opacity = '.5';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (card) card.style.opacity = '1';
+      if (res && res.success) {
+        showToast('✅ Compte PRO activé !', 'success');
+        loadAdminPayments();
+      } else {
+        showToast(res && res.message ? res.message : 'Erreur.', 'error');
+      }
+    })
+    .withFailureHandler(function() { if (card) card.style.opacity='1'; showToast('Erreur réseau.', 'error'); })
+    .approvePayment({ token: State.adminToken, paymentId: pid });
+}
+
+function adminRejectPayment(pid) {
+  const reason = prompt('Raison du rejet (optionnel) :') || '';
+  const card = document.getElementById('paycard-' + pid);
+  if (card) card.style.opacity = '.5';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (card) card.style.opacity = '1';
+      showToast('Paiement rejeté.', 'info');
+      loadAdminPayments();
+    })
+    .withFailureHandler(function() { if (card) card.style.opacity='1'; showToast('Erreur réseau.', 'error'); })
+    .rejectPayment({ token: State.adminToken, paymentId: pid, reason: reason });
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js" defer></script>
+<script>
+let _adminVideoRows=[],_adminVideoEditId='',_adminVideoEditSource='YOUTUBE',_activeTusUpload=null,_activeTusUid='';
+function loadAdminVideos(){google.script.run.withSuccessHandler(function(r){if(!r||!r.success){document.getElementById('vid-admin-list').textContent=(r&&r.message)||'Erreur de chargement';return;}_adminVideoRows=r.videos||[];document.getElementById('vid-admin-list').innerHTML=_adminVideoRows.map(function(v){return '<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);padding:12px 4px;flex-wrap:wrap"><div style="flex:1"><strong>'+escHTML(v.titre)+'</strong><div style="color:var(--g400);font-size:.78rem">'+escHTML(v.matiere)+' · '+escHTML(v.serie)+' · '+escHTML(v.statut)+'</div></div><button class="btn btn-ghost btn-sm" onclick="editAdminVideo(\''+v.video_id+'\')">Modifier</button><button class="btn btn-ghost btn-sm" onclick="setAdminVideoStatus(\''+v.video_id+'\',\''+(v.statut==='PUBLISHED'?'DRAFT':'PUBLISHED')+'\')">'+(v.statut==='PUBLISHED'?'Dépublier':'Publier')+'</button><button class="btn btn-warning btn-sm" onclick="setAdminVideoStatus(\''+v.video_id+'\',\'ARCHIVED\')">Archiver</button><button class="btn btn-danger btn-sm" onclick="deleteAdminVideo(\''+v.video_id+'\')">Supprimer</button></div>';}).join('')||'<p>Aucune vidéo pour le moment.</p>';}).withFailureHandler(function(){document.getElementById('vid-admin-list').textContent='Connexion au serveur impossible.';}).getAdminVideos(State.adminToken);}
+function editAdminVideo(id){const v=_adminVideoRows.find(x=>x.video_id===id);if(!v)return;_adminVideoEditId=id;_adminVideoEditSource=v.source_type;document.getElementById('vid-title').value=v.titre;document.getElementById('vid-url').value=v.video_url;document.getElementById('vid-description').value=v.description;document.getElementById('vid-subject').value=v.matiere;document.getElementById('vid-series').value=v.serie;document.getElementById('vid-type').value=v.type;document.getElementById('vid-chapter').value=v.chapitre;document.getElementById('vid-duration').value=v.duree||'';document.getElementById('vid-order').value=v.ordre||0;document.getElementById('vid-featured').checked=v.featured;document.getElementById('vid-admin-message').textContent='Modification de « '+v.titre+' ». Réenregistre avec le statut souhaité.';document.getElementById('vid-title').scrollIntoView({behavior:'smooth',block:'center'});}
+function saveVideoAdmin(status){const msg=document.getElementById('vid-admin-message');const p={titre:document.getElementById('vid-title').value,description:document.getElementById('vid-description').value,matiere:document.getElementById('vid-subject').value,serie:document.getElementById('vid-series').value,type:document.getElementById('vid-type').value,chapitre:document.getElementById('vid-chapter').value,duree:Number(document.getElementById('vid-duration').value)||0,ordre:Number(document.getElementById('vid-order').value)||0,featured:document.getElementById('vid-featured').checked,source_type:_adminVideoEditSource,storage_provider:_adminVideoEditSource==='UPLOAD'?'CLOUDFLARE_STREAM':'',storage_file_id:_adminVideoEditId?((_adminVideoRows.find(x=>x.video_id===_adminVideoEditId)||{}).storage_file_id||''):'',youtube_url:_adminVideoEditSource==='YOUTUBE'?document.getElementById('vid-url').value:'',statut:status};msg.textContent='Enregistrement…';const runner=google.script.run.withSuccessHandler(function(r){msg.textContent=r&&r.success?'Vidéo '+(status==='PUBLISHED'?'publiée.':'enregistrée.'):(r&&r.message||'Échec de l’enregistrement.');if(r&&r.success){_adminVideoEditId='';_adminVideoEditSource='YOUTUBE';['vid-title','vid-url','vid-description','vid-chapter','vid-duration'].forEach(id=>document.getElementById(id).value='');document.getElementById('vid-order').value='0';document.getElementById('vid-featured').checked=false;loadAdminVideos();}}).withFailureHandler(function(){msg.textContent='Erreur réseau. Réessaie.';});if(_adminVideoEditId)runner.updateVideo(_adminVideoEditId,p,State.adminToken);else runner.addVideo(p,State.adminToken);}
+function previewVideoAdmin(){const raw=document.getElementById('vid-url').value.trim();const m=raw.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(!m){document.getElementById('vid-admin-message').textContent='Lien YouTube invalide.';return;}window.open('https://www.youtube-nocookie.com/embed/'+m[1],'_blank','noopener');}
+function showVideoFileInfo(){const f=document.getElementById('vid-file').files[0];document.getElementById('vid-file-info').textContent=f?f.name+' · '+(f.size/1048576).toFixed(1)+' Mo · '+(f.type||'type inconnu'):'';if(f&&!document.getElementById('vid-upload-title').value)document.getElementById('vid-upload-title').value=f.name.replace(/\.(mp4|webm)$/i,'');}
+async function startVideoUpload(){const f=document.getElementById('vid-file').files[0],msg=document.getElementById('vid-upload-message');if(!f){msg.textContent='Choisis d’abord le fichier exact utilisé pour reprendre le transfert.';return;}if(!window.tus||!window.tus.Upload){msg.textContent='Le client de téléversement ne s’est pas chargé. Recharge la page.';return;}if(_activeTusUpload){_activeTusUpload.start();document.getElementById('vid-upload-button').disabled=true;return;}const ext=f.name.split('.').pop().toLowerCase();if(!((ext==='mp4'&&f.type==='video/mp4')||(ext==='webm'&&f.type==='video/webm'))){msg.textContent='Le fichier doit être un MP4 ou WebM avec le type MIME correspondant.';return;}const first=await f.slice(0,16).arrayBuffer(),bytes=new Uint8Array(first);let binary='';bytes.forEach(b=>binary+=String.fromCharCode(b));const payload={name:f.name,size:f.size,mime:f.type,headerBase64:btoa(binary),title:document.getElementById('vid-upload-title').value||f.name.replace(/\.(mp4|webm)$/i,''),description:document.getElementById('vid-upload-description').value,matiere:document.getElementById('vid-upload-subject').value,serie:document.getElementById('vid-upload-series').value,type:document.getElementById('vid-upload-type').value,chapitre:document.getElementById('vid-upload-chapter').value};let pending=null;try{pending=JSON.parse(localStorage.getItem('bp_video_upload_pending')||'null');}catch(e){}const resume=pending&&pending.name===f.name&&pending.size===f.size&&Date.now()<pending.expires;function launch(r){_activeTusUid=r.uid;try{localStorage.setItem('bp_video_upload_pending',JSON.stringify({uid:r.uid,uploadURL:r.uploadURL,name:f.name,size:f.size,expires:Date.now()+55*60*1000}));}catch(e){}msg.textContent='Téléversement reprenable…';const progress=document.getElementById('vid-upload-progress');progress.style.display='block';const upload=new tus.Upload(f,{uploadUrl:r.uploadURL,chunkSize:r.chunkSize||10485760,retryDelays:[0,1000,3000,5000,10000,20000],onError:function(err){msg.textContent='Interruption : '+err.message+' — corrige la connexion et appuie sur Reprendre avec le même fichier.';document.getElementById('vid-upload-button').disabled=false;document.getElementById('vid-upload-button').textContent='↻ Reprendre le téléversement';},onProgress:function(sent,total){progress.value=Math.floor(sent/total*100);msg.textContent='Envoi : '+progress.value+' % · '+(sent/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' Mo';},onSuccess:function(){msg.textContent='Fichier reçu. Vérification côté Cloudflare…';google.script.run.withSuccessHandler(function(done){msg.textContent=done&&done.success?done.message:(done&&done.message)||'Upload reçu mais confirmation échouée; vérifie Cloudflare avant de recommencer.';document.getElementById('vid-upload-button').disabled=false;document.getElementById('vid-upload-button').textContent='⬆️ Téléverser et enregistrer en brouillon';document.getElementById('vid-upload-cancel').style.display='none';_activeTusUpload=null;_activeTusUid='';if(done&&done.success){localStorage.removeItem('bp_video_upload_pending');document.getElementById('vid-file').value='';progress.style.display='none';loadAdminVideos();}}).withFailureHandler(function(){msg.textContent='Upload reçu; confirmation serveur non joignable. Vérifie le panneau Cloudflare avant toute nouvelle tentative.';}).completeVideoUpload(State.adminToken,r.uid);}});_activeTusUpload=upload;document.getElementById('vid-upload-button').disabled=true;document.getElementById('vid-upload-cancel').style.display='inline-flex';upload.start();}document.getElementById('vid-upload-button').disabled=true;if(resume){msg.textContent='Reprise du transfert précédent…';launch(pending);}else{msg.textContent='Vérification et préparation du lien sécurisé…';google.script.run.withSuccessHandler(function(r){if(!r||!r.success){msg.textContent=(r&&r.message)||'Impossible de préparer le téléversement.';document.getElementById('vid-upload-button').disabled=false;return;}launch(r);}).withFailureHandler(function(e){msg.textContent='Erreur : '+(e&&e.message||'connexion impossible');document.getElementById('vid-upload-button').disabled=false;}).initializeVideoUpload(State.adminToken,payload);}}
+function cancelVideoUploadAdmin(){if(!_activeTusUpload||!_activeTusUid)return;const uid=_activeTusUid;_activeTusUpload.abort(true).then(function(){google.script.run.withSuccessHandler(function(r){document.getElementById('vid-upload-message').textContent=r&&r.success?'Téléversement annulé et fichier temporaire supprimé.':(r&&r.message)||'Annulation Cloudflare non confirmée.';document.getElementById('vid-upload-button').disabled=false;document.getElementById('vid-upload-cancel').style.display='none';document.getElementById('vid-upload-progress').style.display='none';_activeTusUpload=null;_activeTusUid='';}).cancelVideoUpload(State.adminToken,uid);});}
+function setAdminVideoStatus(id,status){google.script.run.withSuccessHandler(function(r){if(!r||!r.success)showToast((r&&r.message)||'Échec','error');loadAdminVideos();}).setVideoStatus(id,status,State.adminToken);}
+function deleteAdminVideo(id){if(!confirm('Supprimer cette entrée vidéo?'))return;google.script.run.withSuccessHandler(function(r){if(!r||!r.success)showToast((r&&r.message)||'Échec','error');loadAdminVideos();}).deleteVideo(id,State.adminToken);}
+</script>
+</body>
+</html>
+
