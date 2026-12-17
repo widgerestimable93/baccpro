@@ -918,6 +918,18 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
 .pwa-banner-btns{display:flex;gap:8px;flex-shrink:0}
 .pwa-install-btn{padding:8px 14px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;cursor:pointer}
 .pwa-dismiss-btn{padding:8px;border-radius:10px;background:transparent;border:1px solid var(--border2);color:var(--text2);cursor:pointer;font-size:.8rem}
+.pwa-help-backdrop{position:fixed;inset:0;z-index:1800;background:rgba(3,10,20,.78);display:none;align-items:center;justify-content:center;padding:18px}
+.pwa-help-backdrop.show{display:flex}
+.pwa-help-card{position:relative;width:min(100%,440px);max-height:90vh;overflow:auto;padding:24px;border:1px solid var(--border2);border-radius:22px;background:var(--bg2);box-shadow:0 18px 60px rgba(0,0,0,.45);color:var(--text)}
+.pwa-help-close{position:absolute;right:14px;top:12px;width:36px;height:36px;border-radius:10px;border:1px solid var(--border2);background:transparent;color:var(--text);font-size:1.1rem}
+.pwa-help-card h2{font-family:'Syne',sans-serif;font-size:1.2rem;margin:4px 40px 10px 0}
+.pwa-help-card p,.pwa-help-card li{font-size:.9rem;line-height:1.55;color:var(--text2)}
+.pwa-help-card ol{padding-left:22px;margin:12px 0}
+.pwa-help-card li{padding:4px 0}
+.pwa-help-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.pwa-help-action{flex:1;min-width:140px;padding:11px 14px;border-radius:11px;border:1px solid var(--border2);background:var(--bg1);color:var(--text);font-weight:700;cursor:pointer}
+.pwa-help-action.primary{border:0;background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff}
+.pwa-help-hint{font-size:.76rem!important;margin-top:12px}
 /* ══ LEITNER BADGE ═════════════════════════════════════ */
 .leitner-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:100px;font-size:.65rem;font-weight:700;margin-left:6px}
 .leitner-1{background:rgba(255,61,87,.15);color:var(--err)}
@@ -1908,6 +1920,21 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
     <button class="pwa-install-btn" onclick="installPWA()">Installer</button>
     <button class="pwa-dismiss-btn" onclick="dismissPWA()">✕</button>
   </div>
+</div>
+
+<div class="pwa-help-backdrop" id="pwa-help" role="dialog" aria-modal="true" aria-labelledby="pwa-help-title" onclick="if(event.target===this)closePWAHelp()">
+  <section class="pwa-help-card">
+    <button class="pwa-help-close" type="button" aria-label="Fermer" onclick="closePWAHelp()">✕</button>
+    <div style="font-size:2rem" aria-hidden="true">📲</div>
+    <h2 id="pwa-help-title">Installer baccPRO</h2>
+    <p id="pwa-help-copy"></p>
+    <ol id="pwa-help-steps"></ol>
+    <div class="pwa-help-actions">
+      <button class="pwa-help-action primary" id="pwa-open-browser" type="button" onclick="openPWAInBrowser()">Ouvrir dans Chrome</button>
+      <button class="pwa-help-action" type="button" onclick="copyPWALink()">Copier le lien</button>
+    </div>
+    <p class="pwa-help-hint" id="pwa-help-hint"></p>
+  </section>
 </div>
 
 <!-- ════════ PAGE STATISTIQUES ════════ -->
@@ -3345,17 +3372,71 @@ const ALL_BADGES=[
 // PWA
 // ════════════════════════════════════════════════════════
 App._pwaPrompt = null;
+function pwaIsTikTok(){return /TikTok|musical_ly|BytedanceWebview/i.test(navigator.userAgent||'');}
+function pwaIsIOS(){return /iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function pwaIsAndroid(){return /Android/i.test(navigator.userAgent||'');}
+function pwaIsStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
+function pwaDismissKey(){return pwaIsTikTok()?'pwa_dismissed_tiktok':'pwa_dismissed';}
+function pwaWasDismissed(){try{return localStorage.getItem(pwaDismissKey())==='1';}catch(_){return false;}}
+function showPWAHelp(){
+  const tiktok=pwaIsTikTok(),ios=pwaIsIOS(),android=pwaIsAndroid();
+  const title=document.getElementById('pwa-help-title');
+  const copy=document.getElementById('pwa-help-copy');
+  const steps=document.getElementById('pwa-help-steps');
+  const openButton=document.getElementById('pwa-open-browser');
+  if(ios){
+    title.textContent=tiktok?'Ouvre baccPRO dans Safari':'Ajouter baccPRO à l’écran d’accueil';
+    copy.textContent=tiktok?'TikTok garde cette page dans son navigateur intégré. Pour installer baccPRO, ouvre-la dans Safari.':'Pour installer baccPRO, utilise Safari et ajoute la page à l’écran d’accueil.';
+    steps.innerHTML='<li>Dans TikTok, ouvre le menu ⋯ et choisis « Ouvrir dans le navigateur », si l’option est proposée.</li><li>Dans Safari, touche Partager puis « Sur l’écran d’accueil ».</li>';
+    openButton.hidden=true;
+  }else if(android){
+    title.textContent=tiktok?'Ouvre baccPRO dans Chrome':'Installer baccPRO';
+    copy.textContent=tiktok?'Le navigateur intégré de TikTok ne propose pas l’installation PWA. Ouvre baccPRO dans Chrome pour l’ajouter à l’écran d’accueil.':'Si le navigateur ne propose pas le bouton Installer, ouvre cette page dans Chrome.';
+    steps.innerHTML='<li>Appuie sur « Ouvrir dans Chrome ». Si rien ne se passe, utilise le menu ⋯ de TikTok puis « Ouvrir dans le navigateur ».</li><li>Dans Chrome, touche ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li>';
+    openButton.hidden=false;
+  }else{
+    title.textContent='Installer baccPRO';
+    copy.textContent='Ouvre cette page dans le navigateur de ton appareil, puis utilise son menu pour l’ajouter à l’écran d’accueil.';
+    steps.innerHTML='<li>Copie le lien ou ouvre cette page dans le navigateur principal de ton appareil.</li><li>Dans le menu de partage ou du navigateur, choisis « Ajouter à l’écran d’accueil ».</li>';
+    openButton.hidden=true;
+  }
+  document.getElementById('pwa-help-hint').textContent='L’installation n’est pas disponible directement dans le navigateur intégré de TikTok. Tes progrès restent liés à ton compte.';
+  document.getElementById('pwa-help').classList.add('show');
+}
+function closePWAHelp(){document.getElementById('pwa-help').classList.remove('show');}
+function openPWAInBrowser(){
+  const url=window.location.origin+window.location.pathname+window.location.search;
+  const intent='intent://'+window.location.host+window.location.pathname+window.location.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  window.location.href=intent;
+}
+async function copyPWALink(){
+  const button=document.querySelector('#pwa-help .pwa-help-actions button:not(#pwa-open-browser)');
+  try{await navigator.clipboard.writeText(window.location.href.split('#')[0]);button.textContent='Lien copié';}
+  catch(_){document.getElementById('pwa-help-hint').textContent='Utilise le menu ⋯ de TikTok pour ouvrir la page dans ton navigateur.';}
+}
 function initPWA(){
   // SW inline — handled by OfflineMode.init()
   window.addEventListener('beforeinstallprompt',e=>{
-    e.preventDefault(); App._pwaPrompt=e;
-    if(!localStorage.getItem('pwa_dismissed')){
-      setTimeout(()=>document.getElementById('pwa-banner').classList.add('show'),4000);
-    }
+    e.preventDefault();App._pwaPrompt=e;
+    if(pwaIsTikTok())return;
+    if(!pwaWasDismissed())setTimeout(()=>document.getElementById('pwa-banner').classList.add('show'),4000);
   });
+  if((pwaIsTikTok()||pwaIsIOS())&&!pwaIsStandalone()&&!pwaWasDismissed()){
+    setTimeout(()=>document.getElementById('pwa-banner').classList.add('show'),1200);
+  }
 }
-function installPWA(){if(!App._pwaPrompt)return;App._pwaPrompt.prompt();App._pwaPrompt.userChoice.then(r=>{if(r.outcome==='accepted')dismissPWA();});}
-function dismissPWA(){localStorage.setItem('pwa_dismissed','1');document.getElementById('pwa-banner').classList.remove('show');}
+function installPWA(){
+  if(pwaIsStandalone()){dismissPWA();return;}
+  if(pwaIsTikTok()||!App._pwaPrompt){showPWAHelp();return;}
+  const prompt=App._pwaPrompt;App._pwaPrompt=null;
+  prompt.prompt();
+  prompt.userChoice.then(r=>{if(r.outcome==='accepted')dismissPWA();else showPWAHelp();}).catch(showPWAHelp);
+}
+function dismissPWA(){
+  try{localStorage.setItem(pwaDismissKey(),'1');}catch(_){}
+  document.getElementById('pwa-banner').classList.remove('show');
+  closePWAHelp();
+}
 
 // ════════════════════════════════════════════════════════
 // XP BAR
