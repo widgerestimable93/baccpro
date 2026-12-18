@@ -3404,6 +3404,13 @@ function showPWAHelp(){
   document.getElementById('pwa-help').classList.add('show');
 }
 function closePWAHelp(){document.getElementById('pwa-help').classList.remove('show');}
+function openApkDownload(event){
+  if(!pwaIsTikTok()||!pwaIsAndroid())return;
+  event.preventDefault();
+  const url=event.currentTarget.href;
+  const intent='intent://'+url.replace(/^https?:\\/\\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  window.location.href=intent;
+}
 function openPWAInBrowser(){
   const url=window.location.origin+window.location.pathname+window.location.search;
   const intent='intent://'+window.location.host+window.location.pathname+window.location.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
@@ -5334,9 +5341,9 @@ showPage = function(pageId, extra){
   <span class="apk-banner-icon">📱</span>
   <div class="apk-banner-text">
     <div class="apk-banner-title">baccPRO est disponible sur Android !</div>
-    <div class="apk-banner-sub">Télécharger l'app gratuite (2.9 MB)</div>
+    <div class="apk-banner-sub">Télécharger l'APK v2.2.1 (7,3 Mo)</div>
   </div>
-  <a class="apk-banner-btn" href="https://github.com/widgerestimable557-cpu/baccPRO-android/releases/download/v2.0/baccPRO-v2-FCM.apk" target="_blank">⬇️ APK</a>
+  <a class="apk-banner-btn" href="https://github.com/widgerestimable93/baccpro/releases/download/v2.2.1/Baccpro.apk" target="_blank" rel="noopener" onclick="openApkDownload(event)">⬇️ APK</a>
   <button class="apk-banner-close" onclick="closeApkBanner()" title="Fermer">✕</button>
 </div>
 
