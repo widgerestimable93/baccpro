@@ -3408,7 +3408,8 @@ function openApkDownload(event){
   if(!pwaIsTikTok()||!pwaIsAndroid())return;
   event.preventDefault();
   const url=event.currentTarget.href;
-  const intent='intent://'+url.replace(/^https?:\\/\\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  const target=url.indexOf('://')>=0?url.slice(url.indexOf('://')+3):url;
+  const intent='intent://'+target+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
   window.location.href=intent;
 }
 function openPWAInBrowser(){
