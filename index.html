@@ -2338,12 +2338,12 @@ function showPage(pageId,extra){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const page=document.getElementById('page-'+pageId);
   if(page){ page.classList.add('active'); window.scrollTo(0,0); }
+  if(pageId==='videos')      loadVideoLibrary(1);
   syncBaccproAds(pageId);
   if(pageId==='auth')        switchTab(extra||'login');
   if(pageId==='dashboard')   refreshDashboard();
   if(pageId==='quiz-config') setupConfigPage(extra||App.quizMode);
   if(pageId==='history')     loadHistory();
-  if(pageId==='videos')      loadVideoLibrary(1);
   if(pageId==='errors')      loadMyErrors();
 }
 
@@ -8483,24 +8483,39 @@ pueden hacer una gran diferencia para el planeta.`
 <script>
 // Vidéothèque: métadonnées paginées depuis Apps Script; le lecteur n'est créé qu'au clic.
 let _videoPage=0, _videoFilters=null, _videoItems={}, _videoHls=null, _videoProgressTimer=null, _currentVideo=null;
+let _videoRequestId=0;
 function loadVideoLibrary(page){
   const status=document.getElementById('videos-status'), grid=document.getElementById('videos-grid');
   if(!status||!grid)return;
-  page=Math.max(1,Number(page)||1); if(page===1){grid.innerHTML='';_videoItems={};status.textContent='Chargement des vidéos…';}
-  const filters={page:page,q:document.getElementById('videos-search').value.trim(),matiere:document.getElementById('videos-subject').value,serie:document.getElementById('videos-series').value,type:document.getElementById('videos-type').value,chapitre:document.getElementById('videos-chapter').value.trim(),duree:document.getElementById('videos-duration').value};
-  google.script.run.withSuccessHandler(function(res){
-    if(!res||!res.success){status.textContent=(res&&res.message)||'La vidéothèque est indisponible pour le moment.';return;}
-    try {
-    const data=Array.isArray(res.videos)?res.videos:[];_videoPage=res.page||page;_videoFilters=res.filters||_videoFilters;
-    if(_videoFilters) _fillVideoFilters(_videoFilters);
-    data.forEach(function(v){_videoItems[v.video_id]=v;});
-    _renderVideoResume();
-    if(!data.length&&page===1){status.textContent='Aucune vidéo publiée pour ces filtres.';return;}
-    status.textContent=(res.total||0)+' vidéo(s) disponible(s)';
-    grid.insertAdjacentHTML('beforeend',data.map(function(v){return _videoCard(v);}).join(''));
-    document.getElementById('videos-more').style.display=res.has_more?'inline-flex':'none';
-    } catch(e) { status.textContent='Impossible d’afficher les vidéos. Réessaie.'; }
-  }).withFailureHandler(function(){status.textContent='Connexion impossible. Vérifie Internet puis réessaie.';}).getVideos(filters);
+  const requestId=++_videoRequestId;
+  page=Math.max(1,Number(page)||1);
+  if(page===1){grid.innerHTML='';_videoItems={};}
+  status.textContent='Chargement des vidéos…';
+  const more=document.getElementById('videos-more');
+  if(more)more.style.display='none';
+  const timer=setTimeout(function(){
+    if(requestId===_videoRequestId){++_videoRequestId;status.textContent='Le serveur met trop de temps à répondre. Appuie sur Rechercher pour réessayer.';}
+  },25000);
+  function finish(){clearTimeout(timer);return requestId===_videoRequestId;}
+  function failed(){if(finish())status.textContent='Impossible de charger les vidéos. Appuie sur Rechercher pour réessayer.';}
+  try{
+    const value=function(id){const el=document.getElementById(id);return el?el.value.trim():'';};
+    const filters={page:page,q:value('videos-search'),matiere:value('videos-subject'),serie:value('videos-series'),type:value('videos-type'),chapitre:value('videos-chapter'),duree:value('videos-duration')};
+    google.script.run.withSuccessHandler(function(res){
+      if(!finish())return;
+      if(!res||!res.success){status.textContent=(res&&res.message)||'La vidéothèque est indisponible pour le moment.';return;}
+      try{
+        const data=Array.isArray(res.videos)?res.videos:[];_videoPage=res.page||page;_videoFilters=res.filters||_videoFilters;
+        if(_videoFilters)_fillVideoFilters(_videoFilters);
+        data.forEach(function(v){_videoItems[v.video_id]=v;});
+        _renderVideoResume();
+        if(!data.length&&page===1){status.textContent='Aucune vidéo publiée pour ces filtres.';return;}
+        grid.insertAdjacentHTML('beforeend',data.map(function(v){return _videoCard(v);}).join(''));
+        status.textContent=(res.total||0)+' vidéo(s) disponible(s)';
+        if(more)more.style.display=res.has_more?'inline-flex':'none';
+      }catch(e){status.textContent='Impossible d’afficher les vidéos. Réessaie.';}
+    }).withFailureHandler(failed).getVideos(filters);
+  }catch(e){failed();}
 }
 function _fillVideoFilters(f){[['videos-subject',f.matieres],['videos-series',f.series],['videos-type',f.types]].forEach(function(pair){const el=document.getElementById(pair[0]);if(el.options.length>1)return;(pair[1]||[]).forEach(function(x){const o=document.createElement('option');o.value=x;o.textContent=x;el.appendChild(o);});});}
 function _videoCard(v){const id=escHTML(v.video_id),title=escHTML(v.titre),sub=escHTML(v.matiere+' · '+v.serie),thumb=escHTML(v.thumbnail_url||''),dur=v.duree?'<span>'+Math.ceil(v.duree/60)+' min</span>':'';return '<article style="overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--card)"><button type="button" data-video-open="'+id+'" aria-label="Lire '+title+'" style="display:block;width:100%;padding:0;border:0;background:#071326;cursor:pointer;position:relative"><img loading="lazy" src="'+thumb+'" alt="Miniature : '+title+'" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block"><span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2rem;background:#0009;border-radius:50%;padding:6px 12px">▶</span></button><div style="padding:12px"><div style="font-size:.72rem;color:var(--accent);margin-bottom:5px">'+sub+' · '+escHTML(v.type||'')+'</div><strong style="display:block;line-height:1.35">'+title+'</strong><div style="font-size:.77rem;color:var(--text2);margin-top:6px">'+escHTML(v.chapitre||'')+' '+dur+'</div><button type="button" data-video-fav="'+id+'" class="btn btn-ghost btn-sm" style="margin-top:10px">'+(_videoIsFav(id)?'★ En favori':'☆ Favori')+'</button></div></article>';}
