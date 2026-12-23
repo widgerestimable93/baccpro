@@ -2146,7 +2146,8 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
     var t0     = performance.now();
 
     function cleanup(){
-      delete window[cbName];
+      window[cbName] = function() {};
+      setTimeout(function(){ delete window[cbName]; }, 120000);
       if (script.parentNode) script.parentNode.removeChild(script);
     }
 
@@ -2205,7 +2206,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
         var e = new Error('Délai dépassé — pas de réponse du serveur.');
         if (failureFn) failureFn(e);
       }
-    }, 20000);
+    }, 60000);
   }
 
   function makeRunner(successFn, failureFn){
@@ -8495,7 +8496,7 @@ function loadVideoLibrary(page){
   if(more)more.style.display='none';
   const timer=setTimeout(function(){
     if(requestId===_videoRequestId){++_videoRequestId;status.textContent='Le serveur met trop de temps à répondre. Appuie sur Rechercher pour réessayer.';}
-  },25000);
+  },65000);
   function finish(){clearTimeout(timer);return requestId===_videoRequestId;}
   function failed(){if(finish())status.textContent='Impossible de charger les vidéos. Appuie sur Rechercher pour réessayer.';}
   try{
