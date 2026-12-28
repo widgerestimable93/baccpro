@@ -449,9 +449,14 @@ tr:hover td{background:rgba(255,255,255,.02)}
           <div class="form-group"><label class="form-label" for="course-points">Points clés (un par ligne)</label><textarea class="form-input" id="course-points" rows="4" maxlength="3000"></textarea></div>
           <div class="form-group"><label class="form-label" for="course-ordre">Ordre dans le parcours (facultatif)</label><input class="form-input" id="course-ordre" type="number" min="0" value="0"><small style="display:block;color:var(--text2);margin-top:5px">Pour proposer la leçon suivante, utilise des ordres croissants dans la même série et la même matière.</small></div>
           <div class="form-group"><label class="form-label" for="course-source-reference">Référence du support vérifié</label><input class="form-input" id="course-source-reference" maxlength="800" placeholder="Programme, manuel ou document fourni par l’enseignant"><small style="display:block;color:var(--text2);margin-top:4px">Cette référence est conservée avec le brouillon. Ne saisis pas de secret dans ce champ.</small></div>
-          <div class="form-group"><label class="form-label" for="course-source-text">Extrait de programme ou support pédagogique</label><textarea class="form-input" id="course-source-text" rows="8" maxlength="10000" placeholder="Colle ici un extrait vérifié. La génération n’utilise que ce texte pour les faits de programme."></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-source-text">Extrait de programme ou support pédagogique</label><textarea class="form-input" id="course-source-text" rows="8" maxlength="10000" placeholder="Colle ici un extrait vérifié. La génération n’utilise que ce texte pour les faits de programme."></textarea><small style="display:block;color:var(--text2);margin-top:5px">Le texte est envoyé à l’API Claude pour générer le brouillon et peut entraîner des frais selon ton compte Anthropic. Ne colle pas de données personnelles ou confidentielles; limite : 3 générations par admin en 24 h.</small></div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><button class="btn btn-outline" id="course-ai-generate" type="button" onclick="generateAdminCourse()">✨ Générer un brouillon + quiz avec Claude</button><span id="course-ai-status" role="status" style="font-size:.84rem"></span></div>
           <details style="margin:8px 0"><summary>Questions suggérées par l’IA — à vérifier</summary><pre id="course-ai-quiz-preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:var(--bg2);padding:10px;border-radius:8px">Aucune génération pour le moment.</pre><small>Les suggestions ne sont pas ajoutées à la banque QCM. Vérifie-les, crée ou sélectionne les questions dans la banque, puis renseigne leurs IDs dans « Questions QCM liées ».</small></details>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0">
+            <label class="form-label" for="course-generation-history">Historique des brouillons IA</label>
+            <select class="form-select" id="course-generation-history" onchange="loadAdminCourseGeneration(this.value)" style="max-width:360px"><option value="">Choisir une génération</option></select>
+            <button class="btn btn-outline" type="button" onclick="loadAdminCourseGenerations()">Actualiser l’historique</button>
+          </div>
           <div id="course-form-message" style="font-size:.84rem;margin:8px 0"></div>
           <div style="display:flex;gap:9px;flex-wrap:wrap">
             <button class="btn btn-primary" type="button" onclick="saveAdminCourse()">Enregistrer le brouillon</button>
@@ -3232,6 +3237,34 @@ function saveAdminCourse(){
   }).withFailureHandler(function(){_courseSetField('course-form-message','Erreur de connexion. Réessaie.');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--err)';})
     .adminSaveCourse(State.adminToken,data);
 }
+function loadAdminCourseGenerations(){
+  var select=document.getElementById('course-generation-history');if(!select)return;
+  var selected=select.value;
+  google.script.run.withSuccessHandler(function(res){
+    select.replaceChildren();var first=document.createElement('option');first.value='';first.textContent='Choisir une génération';select.appendChild(first);
+    if(!res||!res.success)return;
+    (res.generations||[]).forEach(function(item){var option=document.createElement('option');option.value=item.request_id;option.textContent=item.created_at+' · '+item.serie+' · '+item.matiere+' · '+item.status;select.appendChild(option);});
+    if(selected)select.value=selected;
+  }).withFailureHandler(function(){}).adminListCourseGenerations(State.adminToken);
+}
+function loadAdminCourseGeneration(requestId){
+  if(!requestId)return;
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){showToast((res&&res.message)||'Génération introuvable.','error');return;}
+    var c=res.course;if(c){
+      _courseSetField('course-edit-id',c.course_id);_courseSetField('course-serie',c.serie);_courseSetField('course-matiere',c.matiere);
+      _courseSetField('course-chapitre',c.chapitre);_courseSetField('course-titre',c.titre);_courseSetField('course-duree',c.duree_minutes);
+      _courseSetField('course-niveau',c.niveau);_courseSetField('course-introduction',c.introduction);_courseSetField('course-objectifs',c.objectifs);
+      _courseSetField('course-prerequis',c.prerequis);_courseSetField('course-contenu',c.contenu);_courseSetField('course-contenu-ht',c.contenu_fr_ht);
+      _courseSetField('course-resume',c.resume);_courseSetField('course-points',c.points_cles);_courseSetField('course-ordre',c.ordre);
+      _courseSetField('course-source-reference',c.source_references||'');_courseSetField('course-quiz-ids',c.quiz_question_ids||'');
+    }
+    var preview=document.getElementById('course-ai-quiz-preview');if(preview)preview.textContent=JSON.stringify(res.quiz_suggestions||[],null,2);
+    var status=document.getElementById('course-ai-status');if(status)status.textContent='Brouillon IA rechargé. Vérifie les questions avant de les intégrer à la banque.';
+    window.scrollTo({top:0,behavior:'smooth'});
+  }).withFailureHandler(function(){showToast('Impossible de charger ce brouillon IA.','error');})
+    .adminGetCourseGeneration(State.adminToken,requestId);
+}
 function generateAdminCourse(){
   var button=document.getElementById('course-ai-generate'),status=document.getElementById('course-ai-status');
   var source=_courseField('course-source-text'),reference=_courseField('course-source-reference');
@@ -3249,7 +3282,7 @@ function generateAdminCourse(){
     ['serie','matiere','chapitre','titre','introduction','objectifs','prerequis','contenu','contenu_fr_ht','resume','points_cles','duree_minutes','niveau','ordre','source_references'].forEach(function(k){_courseSetField('course-'+({'contenu_fr_ht':'contenu-ht','points_cles':'points','duree_minutes':'duree','source_references':'source-reference'}[k]||k),c[k]||'');});
     var preview=document.getElementById('course-ai-quiz-preview');if(preview)preview.textContent=JSON.stringify(res.quiz_suggestions||[],null,2);
     if(status)status.textContent='Brouillon créé. Relis le cours et les questions; rien n’est publié automatiquement.';
-    loadAdminCourses();
+    loadAdminCourses();loadAdminCourseGenerations();
   }).withFailureHandler(function(){
     if(button)button.disabled=false;if(status)status.textContent='Connexion au serveur impossible. Réessaie.';
   }).adminGenerateCourse(State.adminToken,data);
