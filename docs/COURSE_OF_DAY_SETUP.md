@@ -1,0 +1,50 @@
+# Cours du jour — intégration Apps Script
+
+## Sources
+
+- `CourseLibrary.gs` contient le schéma et les fonctions serveur du catalogue.
+- `Code.gs` existant contient le pont JSONP `API_WHITELIST`.
+- `Index.html` contient la carte de recommandation, le lecteur et la bibliothèque élève.
+- `Admin.html` contient la gestion des cours et la publication manuelle.
+
+## Installation des feuilles
+
+Dans le projet Apps Script, ajouter le fichier `CourseLibrary.gs`, puis lancer une seule fois `ensureCourseSheets` depuis l’éditeur. Cette fonction crée les feuilles `Courses`, `CourseProgress` et `CourseRecommendations` avec leurs en-têtes, et peut être relancée sans effacer les lignes existantes.
+
+## Raccord JSONP requis
+
+Dans `Code.gs`, dans l’objet `API_WHITELIST`, ajouter les entrées suivantes après `getOfflineQuestions` :
+
+```javascript
+  getCourseOfDay: getCourseOfDay,
+  getPublishedCourses: getPublishedCourses,
+  getCourseDetail: getCourseDetail,
+  saveCourseProgress: saveCourseProgress,
+```
+
+Les fonctions `adminListCourses`, `adminSaveCourse` et `adminSetCourseStatus` sont appelées par `google.script.run` depuis la page Admin et ne passent pas par le pont JSONP.
+
+## Premier contenu
+
+Ouvrir le panneau admin, choisir « Cours du jour », remplir au minimum le titre, le chapitre, les objectifs, le contenu et le résumé, puis enregistrer. Le cours reste en brouillon jusqu’au clic sur « Publier ». Ajouter au moins un cours publié par série avant de tester un compte élève.
+
+Le contenu est du texte brut. Les balises HTML sont affichées comme du texte et ne sont jamais exécutées. Pour la version créole, renseigner le champ créole; sinon l’application montre le contenu français.
+
+## Règles actuelles
+
+- Une session valide et une série SVT, SMP ou SES sont nécessaires.
+- Le cours du jour est stable pour le même élève jusqu’au changement de sa date locale.
+- Les cours publiés pour `ALL` sont accessibles aux trois séries.
+- La progression terminée ne peut pas être rétrogradée par un appel ultérieur « commencé ».
+- Hors ligne, le dernier cours consulté est lisible si son contenu est déjà en cache; les changements de progression sont gardés localement en attente de synchronisation.
+- L’API Apps Script doit être redéployée pour rendre ces fonctions accessibles depuis le PWA. Le code source seul ne met pas à jour le déploiement actif.
+
+## Vérification avant déploiement
+
+1. Lancer `node work/baccpro-sources/test_course_library.js`.
+2. Dans Apps Script, exécuter `ensureCourseSheets` et confirmer le résultat dans le journal.
+3. Créer un brouillon admin; vérifier qu’il n’apparaît pas côté élève.
+4. Publier le brouillon; vérifier la carte du cours, la bibliothèque, la lecture et l’enregistrement terminé.
+5. Vérifier qu’un profil d’une autre série ne voit pas le cours.
+6. Vérifier les états profil incomplet, aucun cours publié et réseau indisponible.
+7. Avant d’actualiser le déploiement de production, relire les changements et utiliser une nouvelle version Apps Script.
