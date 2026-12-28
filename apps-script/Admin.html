@@ -444,6 +444,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
           <div class="form-group"><label class="form-label" for="course-prerequis">Prérequis</label><textarea class="form-input" id="course-prerequis" rows="2" maxlength="1600"></textarea></div>
           <div class="form-group"><label class="form-label" for="course-contenu">Contenu du cours (texte simple)</label><textarea class="form-input" id="course-contenu" rows="10" maxlength="30000" required></textarea></div>
           <div class="form-group"><label class="form-label" for="course-contenu-ht">Contenu créole (facultatif)</label><textarea class="form-input" id="course-contenu-ht" rows="6" maxlength="30000"></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-quiz-ids">IDs des questions liées (facultatif, séparés par virgule)</label><textarea class="form-input" id="course-quiz-ids" rows="2" maxlength="1200" placeholder="Q001, Q002, Q003"></textarea><small style="color:var(--g400)">Utilise des IDs de la banque de questions dans la même matière. Maximum 30.</small></div>
           <div class="form-group"><label class="form-label" for="course-resume">Résumé</label><textarea class="form-input" id="course-resume" rows="3" maxlength="4000" required></textarea></div>
           <div class="form-group"><label class="form-label" for="course-points">Points clés (un par ligne)</label><textarea class="form-input" id="course-points" rows="4" maxlength="3000"></textarea></div>
           <div class="form-group"><label class="form-label" for="course-ordre">Ordre (facultatif)</label><input class="form-input" id="course-ordre" type="number" min="0" value="0"></div>
@@ -3180,7 +3181,7 @@ var _adminCourseCache = [];
 function _courseField(id){var el=document.getElementById(id);return el?el.value:'';}
 function _courseSetField(id,value){var el=document.getElementById(id);if(el)el.value=value==null?'':String(value);}
 function resetAdminCourseForm(){
-  ['course-edit-id','course-chapitre','course-titre','course-introduction','course-objectifs','course-prerequis','course-contenu','course-contenu-ht','course-resume','course-points'].forEach(function(id){_courseSetField(id,'');});
+  ['course-edit-id','course-chapitre','course-titre','course-introduction','course-objectifs','course-prerequis','course-contenu','course-contenu-ht','course-quiz-ids','course-resume','course-points'].forEach(function(id){_courseSetField(id,'');});
   _courseSetField('course-serie','SVT');_courseSetField('course-matiere','SVT');_courseSetField('course-duree','10');_courseSetField('course-niveau','debutant');_courseSetField('course-ordre','0');
   _courseSetField('course-form-message','Nouveau cours prêt.');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--g400)';
 }
@@ -3212,12 +3213,12 @@ function editAdminCourse(id){
   _courseSetField('course-edit-id',course.course_id);_courseSetField('course-serie',course.serie);_courseSetField('course-matiere',course.matiere);
   _courseSetField('course-chapitre',course.chapitre);_courseSetField('course-titre',course.titre);_courseSetField('course-duree',course.duree_minutes);_courseSetField('course-niveau',course.niveau);
   _courseSetField('course-introduction',course.introduction);_courseSetField('course-objectifs',course.objectifs);_courseSetField('course-prerequis',course.prerequis);
-  _courseSetField('course-contenu',course.contenu);_courseSetField('course-contenu-ht',course.contenu_fr_ht);_courseSetField('course-resume',course.resume);_courseSetField('course-points',course.points_cles);_courseSetField('course-ordre',course.ordre);
+  _courseSetField('course-contenu',course.contenu);_courseSetField('course-contenu-ht',course.contenu_fr_ht);_courseSetField('course-quiz-ids',course.quiz_question_ids);_courseSetField('course-resume',course.resume);_courseSetField('course-points',course.points_cles);_courseSetField('course-ordre',course.ordre);
   _courseSetField('course-form-message','Modification de '+course.course_id+' ('+course.statut+').');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--g400)';
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function saveAdminCourse(){
-  var data={course_id:_courseField('course-edit-id'),serie:_courseField('course-serie'),matiere:_courseField('course-matiere'),chapitre:_courseField('course-chapitre'),titre:_courseField('course-titre'),duree_minutes:_courseField('course-duree'),niveau:_courseField('course-niveau'),introduction:_courseField('course-introduction'),objectifs:_courseField('course-objectifs'),prerequis:_courseField('course-prerequis'),contenu:_courseField('course-contenu'),contenu_fr_ht:_courseField('course-contenu-ht'),resume:_courseField('course-resume'),points_cles:_courseField('course-points'),ordre:_courseField('course-ordre')};
+  var data={course_id:_courseField('course-edit-id'),serie:_courseField('course-serie'),matiere:_courseField('course-matiere'),chapitre:_courseField('course-chapitre'),titre:_courseField('course-titre'),duree_minutes:_courseField('course-duree'),niveau:_courseField('course-niveau'),introduction:_courseField('course-introduction'),objectifs:_courseField('course-objectifs'),prerequis:_courseField('course-prerequis'),contenu:_courseField('course-contenu'),contenu_fr_ht:_courseField('course-contenu-ht'),resume:_courseField('course-resume'),points_cles:_courseField('course-points'),quiz_question_ids:_courseField('course-quiz-ids'),ordre:_courseField('course-ordre')};
   if(!data.titre.trim()||!data.chapitre.trim()||!data.objectifs.trim()||!data.contenu.trim()||!data.resume.trim()){_courseSetField('course-form-message','Titre, chapitre, objectifs, contenu et résumé sont requis.');var invalid=document.getElementById('course-form-message');if(invalid)invalid.style.color='var(--err)';return;}
   _courseSetField('course-form-message','Enregistrement…');
   google.script.run.withSuccessHandler(function(res){
