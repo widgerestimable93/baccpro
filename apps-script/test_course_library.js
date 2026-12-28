@@ -47,6 +47,10 @@ function makeSheet(name) {
 
 function buildContext() {
   const sheets = {};
+  const questionBank = [{ id: 'q1', matiere: 'SVT', c: ['A','B','C','D'], rep: 0 },
+    { id: 'q2', matiere: 'SVT', c: ['A','B','C','D'], rep: 1 },
+    { id: 'q3', matiere: 'Maths', c: ['A','B','C','D'], rep: 2 }];
+  let generatedQuestionId = 0;
   const user = { id: 'user-1', email: 'eleve@example.test', serie: 'SVT', langue: 'fr_ht', fuseau_horaire: 'America/Port-au-Prince' };
   let capturedQuiz = null;
   const context = {
@@ -78,7 +82,20 @@ function buildContext() {
     _normMatiere: value => ({ philosophie: 'Philo', maths: 'Maths', svt: 'SVT' }[String(value || '').toLowerCase()] || value),
     validateSession: token => token === 'user-token' ? { success: true, user } : { success: false },
     _requireAdmin: token => token === 'admin-token' ? { id: 'admin-1', email: 'admin@example.test', role: 'admin' } : null,
-    readQuestionsAll: () => [{ id: 'q1', matiere: 'SVT' }, { id: 'q2', matiere: 'SVT' }, { id: 'q3', matiere: 'Maths' }],
+    readQuestionsAll: () => questionBank.slice(),
+    addQuestion(q, token) {
+      if (token !== 'admin-token') return { success: false };
+      const id = 'aiq' + String(++generatedQuestionId).padStart(3, '0');
+      questionBank.push({ id, matiere: q.matiere, question: q.question,
+        c: [q.choix1, q.choix2, q.choix3, q.choix4], rep: Number(q.bonne_reponse) - 1 });
+      return { success: true, id };
+    },
+    deleteQuestion(id, token) {
+      if (token !== 'admin-token') return { success: false };
+      const index = questionBank.findIndex(q => q.id === id);
+      if (index >= 0) questionBank.splice(index, 1);
+      return { success: index >= 0 };
+    },
     getQuestions(params) { capturedQuiz = params; return { success: true, questions: ['existing quiz response'] }; },
     getCapturedQuiz: () => capturedQuiz
   };
@@ -211,6 +228,7 @@ function testAiCourseGenerationCreatesReviewDraft() {
   const c = buildContext();
   let generatedId = 0;
   c.genId = () => 'AICOURSE' + String(++generatedId).padStart(3, '0');
+  c.nowMs = () => Date.now();
   c.ensureCourseSheets();
   c._ANTHROPIC_KEY = () => 'unit-test-key';
   let fetchCount = 0;
@@ -221,7 +239,7 @@ function testAiCourseGenerationCreatesReviewDraft() {
     contenu_fr_ht: 'Premye lwa a esplike kijan mouvman rete menm jan lè fòs total la zewo.',
     resume: 'La résultante des forces détermine la variation du mouvement.',
     points_cles: ['Inertie', 'Résultante des forces'], duree_minutes: 18,
-    quiz_suggestions: [0, 1, 2].map(i => ({
+    quiz_suggestions: [0, 1, 2, 3, 4].map(i => ({
       question: 'Question de contrôle ' + i, choices: ['A', 'B', 'C', 'D'], correct_index: 1,
       explanation: 'La réponse B est justifiée par la loi étudiée.', concept: 'Deuxième loi de Newton'
     }))
@@ -241,7 +259,7 @@ function testAiCourseGenerationCreatesReviewDraft() {
   const result = c.adminGenerateCourse('admin-token', input);
   assert.equal(result.success, true);
   assert.equal(result.statut, 'DRAFT', 'une génération IA reste en brouillon');
-  assert.equal(result.quiz_suggestions.length, 3);
+  assert.equal(result.quiz_suggestions.length, 5);
   assert.equal(fetchCount, 1);
   const saved = c.adminListCourses('admin-token', { statut: 'DRAFT' }).courses[0];
   assert.equal(saved.titre, 'Les lois de Newton');
@@ -252,11 +270,28 @@ function testAiCourseGenerationCreatesReviewDraft() {
   const reopened = c.adminGetCourseGeneration('admin-token', input.request_id);
   assert.equal(reopened.success, true);
   assert.equal(reopened.course.course_id, result.course_id);
-  assert.equal(reopened.quiz_suggestions.length, 3);
+  assert.equal(reopened.quiz_suggestions.length, 5);
+  const imported = c.adminImportCourseQuiz('admin-token', input.request_id);
+  assert.equal(imported.success, true);
+  assert.equal(imported.added_count, 5);
+  assert.equal(imported.question_ids.length, 5);
+  assert.equal(c.adminListCourses('admin-token', { statut: 'DRAFT' }).courses[0].quiz_question_ids.split(',').length, 5);
+  const importedAgain = c.adminImportCourseQuiz('admin-token', input.request_id);
+  assert.equal(importedAgain.success, true);
+  assert.equal(importedAgain.added_count, 0, 'un second import ne crée pas de doublons');
+
+  for (let i = 2; i <= 3; i++) {
+    const next = Object.assign({}, input, { request_id: 'course-generation-request-000' + i });
+    assert.equal(c.adminGenerateCourse('admin-token', next).success, true, 'deuxième et troisième demandes permises');
+  }
+  const rateLimited = c.adminGenerateCourse('admin-token', Object.assign({}, input, { request_id: 'course-generation-request-0004' }));
+  assert.equal(rateLimited.success, false);
+  assert.equal(rateLimited.code, 'COURSE_AI_RATE_LIMIT');
+  assert.equal(fetchCount, 3, 'la limite bloque le quatrième appel avant Claude');
 
   const denied = c.adminGenerateCourse('bad-token', input);
   assert.equal(denied.success, false);
-  assert.equal(fetchCount, 1, 'un appel non admin ne contacte jamais le fournisseur IA');
+  assert.equal(fetchCount, 3, 'un appel non admin ne contacte jamais le fournisseur IA');
   assert.equal(c.adminListCourseGenerations('bad-token').success, false, 'historique IA réservé à l’administration');
 }
 
