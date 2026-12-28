@@ -155,7 +155,7 @@ function _courseDailyAssignment(userId, date, eligible, serie) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var values = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [];
+    var values = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, COURSE_DAILY_HEADERS.length).getValues() : [];
     var existingId = '', existingReason = '';
     for (var i = values.length - 1; i >= 0; i--) {
       if (clean(values[i][0]) === date && clean(values[i][1]) === userId) { existingId = clean(values[i][2]); existingReason = clean(values[i][4]); break; }
@@ -274,7 +274,9 @@ function saveCourseProgress(params) {
       var now = fmtDate(new Date());
       var wasCompleted = current && clean(current.data[2]) === 'completed';
       var status = (completed || wasCompleted) ? 'completed' : 'started';
-      var percent = status === 'completed' ? 100 : Math.max(0, Math.min(99, parseInt(params.progress_pct, 10) || 0));
+      var incomingPercent = Math.max(0, Math.min(99, parseInt(params.progress_pct, 10) || 0));
+      var previousPercent = current ? parseInt(current.data[3], 10) || 0 : 0;
+      var percent = status === 'completed' ? 100 : Math.max(previousPercent, incomingPercent);
       var values = [auth.user.id, id, status, percent,
         current ? clean(current.data[4]) || now : now, now,
         status === 'completed' ? (current && clean(current.data[6]) || now) : ''];
