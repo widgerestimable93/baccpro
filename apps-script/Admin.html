@@ -447,7 +447,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
           <div class="form-group"><label class="form-label" for="course-quiz-ids">IDs des questions liées (facultatif, séparés par virgule)</label><textarea class="form-input" id="course-quiz-ids" rows="2" maxlength="1200" placeholder="Q001, Q002, Q003"></textarea><small style="color:var(--g400)">Utilise des IDs de la banque de questions dans la même matière. Maximum 30.</small></div>
           <div class="form-group"><label class="form-label" for="course-resume">Résumé</label><textarea class="form-input" id="course-resume" rows="3" maxlength="4000" required></textarea></div>
           <div class="form-group"><label class="form-label" for="course-points">Points clés (un par ligne)</label><textarea class="form-input" id="course-points" rows="4" maxlength="3000"></textarea></div>
-          <div class="form-group"><label class="form-label" for="course-ordre">Ordre (facultatif)</label><input class="form-input" id="course-ordre" type="number" min="0" value="0"></div>
+          <div class="form-group"><label class="form-label" for="course-ordre">Ordre dans le parcours (facultatif)</label><input class="form-input" id="course-ordre" type="number" min="0" value="0"><small style="display:block;color:var(--text2);margin-top:5px">Pour proposer la leçon suivante, utilise des ordres croissants dans la même série et la même matière.</small></div>
           <div id="course-form-message" style="font-size:.84rem;margin:8px 0"></div>
           <div style="display:flex;gap:9px;flex-wrap:wrap">
             <button class="btn btn-primary" type="button" onclick="saveAdminCourse()">Enregistrer le brouillon</button>
