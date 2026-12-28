@@ -12,7 +12,7 @@ var COURSE_SHEETS = {
 var COURSE_HEADERS = [
   'course_id','serie','matiere','chapitre','titre','introduction','objectifs',
   'prerequis','contenu','contenu_fr_ht','resume','points_cles','duree_minutes',
-  'niveau','ordre','statut','date_creation','date_modification','auteur'
+  'niveau','ordre','statut','date_creation','date_modification','auteur','quiz_question_ids'
 ];
 var COURSE_PROGRESS_HEADERS = [
   'user_id','course_id','statut','progress_pct','started_at','last_seen_at','completed_at'
@@ -29,12 +29,18 @@ function _courseEnsureSheet(name, headers) {
     sh.setFrozenRows(1);
     return sh;
   }
-  var width = Math.max(headers.length, sh.getLastColumn());
-  var current = sh.getRange(1, 1, 1, width).getValues()[0].slice(0, headers.length).map(clean);
-  for (var i = 0; i < headers.length; i++) {
+  var currentColumns = Math.min(headers.length, sh.getLastColumn());
+  var current = currentColumns ? sh.getRange(1, 1, 1, currentColumns).getValues()[0].map(clean) : [];
+  for (var i = 0; i < currentColumns; i++) {
     if (current[i] !== headers[i]) {
       throw new Error('En-tête incompatible dans ' + name + ' à la colonne ' + (i + 1) + '. Aucune donnée n’a été modifiée.');
     }
+  }
+  if (currentColumns < headers.length) {
+    // Migration additive uniquement : vérifie les anciens en-têtes avant d’ajouter la nouvelle colonne à droite.
+    sh.getRange(1, currentColumns + 1, 1, headers.length - currentColumns)
+      .setValues([headers.slice(currentColumns)])
+      .setFontWeight('bold').setBackground('#1565C0').setFontColor('#fff');
   }
   return sh;
 }
@@ -273,6 +279,21 @@ function adminSaveCourse(adminToken, input) {
     if (!matiere || VALID_MATIERES.indexOf(matiere) < 0) return err('Matière invalide.', 'COURSE_SUBJECT');
     var niveau = clean(input.niveau) || 'debutant';
     if (VALID_USER_NIVEAUX.indexOf(niveau) < 0) niveau = 'debutant';
+    var rawQuestionIds = clean(input.quiz_question_ids);
+    var questionIds = rawQuestionIds ? rawQuestionIds.split(/[\s,;]+/).filter(Boolean) : [];
+    if (questionIds.length > 30) return err('Un cours peut associer au maximum 30 questions.', 'COURSE_QUIZ_LIMIT');
+    var uniqueQuestionIds = [];
+    questionIds.forEach(function (questionId) { if (uniqueQuestionIds.indexOf(questionId) < 0) uniqueQuestionIds.push(questionId); });
+    if (uniqueQuestionIds.length !== questionIds.length) return err('La liste contient des identifiants de question en double.', 'COURSE_QUIZ_DUPLICATE');
+    if (uniqueQuestionIds.length) {
+      var allQuestions = readQuestionsAll(), questionMap = {};
+      allQuestions.forEach(function (q) { questionMap[q.id] = q; });
+      for (var qi = 0; qi < uniqueQuestionIds.length; qi++) {
+        var linkedQuestion = questionMap[uniqueQuestionIds[qi]];
+        if (!linkedQuestion) return err('Question introuvable : ' + uniqueQuestionIds[qi], 'COURSE_QUIZ_QUESTION');
+        if (_normMatiere(linkedQuestion.matiere) !== matiere) return err('Toutes les questions liées doivent être dans la matière ' + matiere + '.', 'COURSE_QUIZ_SUBJECT');
+      }
+    }
     var now = fmtDate(new Date());
     var sh = _courseEnsureSheet(COURSE_SHEETS.courses, COURSE_HEADERS);
     var all = _courseReadAll(), existing = all.filter(function (c) { return c.course_id === id; })[0];
@@ -286,7 +307,7 @@ function adminSaveCourse(adminToken, input) {
       _courseText(input.contenu_fr_ht, 30000), _courseText(input.resume, 4000),
       _courseText(input.points_cles, 3000), Math.max(1, Math.min(240, parseInt(input.duree_minutes, 10) || 10)),
       niveau, Math.max(0, parseInt(input.ordre, 10) || 0), status,
-      existing ? existing.date_creation : now, now, clean(_requireAdmin(adminToken).email)
+      existing ? existing.date_creation : now, now, clean(_requireAdmin(adminToken).email), uniqueQuestionIds.join(',')
     ];
     if (status === 'PUBLISHED' && (!values[4] || !values[3] || !values[6] || !values[8] || !values[10])) {
       return err('Complète le titre, le chapitre, les objectifs, le contenu et le résumé avant d’enregistrer un cours publié.', 'COURSE_INCOMPLETE');
@@ -298,6 +319,26 @@ function adminSaveCourse(adminToken, input) {
   } catch (e) {
     Logger.log('[COURSES] adminSaveCourse: ' + e.message);
     return err('Impossible d’enregistrer le cours : ' + e.message, 'COURSE_SAVE');
+  }
+}
+
+// Associe le quiz à la leçon et réutilise la validation, la limite journalière,
+// le mélange des réponses et l’enregistrement du moteur de quiz existant.
+function getCourseQuiz(params) {
+  try {
+    var auth = _courseSession(params);
+    if (!auth) return err('Connecte-toi pour démarrer le quiz du cours.', 'AUTH');
+    params = params || {};
+    var id = clean(params.course_id);
+    var course = _courseReadAll().filter(function (c) { return c.course_id === id && _courseEligible(c, auth.user); })[0];
+    if (!course) return err('Cours indisponible pour ce profil.', 'COURSE_NOT_FOUND');
+    var ids = clean(course.quiz_question_ids).split(/[\s,;]+/).filter(Boolean);
+    if (!ids.length) return err('Aucun quiz n’est encore associé à ce cours.', 'COURSE_QUIZ_EMPTY');
+    if (ids.length > 30) return err('Ce quiz contient trop de questions.', 'COURSE_QUIZ_LIMIT');
+    return getQuestions({ token: clean(params.token), questionIds: ids, limit: ids.length, niveau: 'tous', mode: 'normal', requestId: clean(params.requestId) });
+  } catch (e) {
+    Logger.log('[COURSES] getCourseQuiz: ' + e.message);
+    return err('Impossible de démarrer le quiz de cette leçon.', 'COURSE_QUIZ');
   }
 }
 
