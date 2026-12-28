@@ -2011,6 +2011,23 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
       <div class="stat-section-title">📈 Activité cette semaine</div>
       <div class="week-chart" id="week-chart"></div>
     </div>
+<div class="stat-section" id="weekly-review-section">
+      <div class="stat-section-title">🗓️ Bilan hebdomadaire</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px">
+        <label for="weekly-review-week" style="font-size:.8rem;color:var(--text2)">Période</label>
+        <select id="weekly-review-week" onchange="loadWeeklyLearningReview()" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px">
+          <option value="0">Cette semaine</option><option value="1">Semaine précédente</option>
+          <option value="2">Il y a 2 semaines</option><option value="3">Il y a 3 semaines</option><option value="4">Il y a 4 semaines</option>
+          <option value="5">Il y a 5 semaines</option><option value="6">Il y a 6 semaines</option><option value="7">Il y a 7 semaines</option>
+          <option value="8">Il y a 8 semaines</option><option value="9">Il y a 9 semaines</option><option value="10">Il y a 10 semaines</option>
+          <option value="11">Il y a 11 semaines</option><option value="12">Il y a 12 semaines</option>
+        </select>
+        <button class="btn btn-outline btn-sm" type="button" onclick="loadWeeklyLearningReview()">Actualiser</button>
+      </div>
+      <div id="weekly-review-content" aria-live="polite" style="font-size:.84rem;color:var(--text2)">Chargement du bilan…</div>
+      <button id="weekly-review-quiz-button" class="btn btn-primary" type="button" onclick="startWeeklyReviewQuiz()" disabled style="width:100%;margin-top:12px">🧠 Quiz de révision hebdomadaire</button>
+      <div id="weekly-review-quiz-status" role="status" style="font-size:.78rem;margin-top:7px;color:var(--text2)"></div>
+    </div>
     <div class="stat-section">
       <div class="stat-section-title">🧠 Recommandations Leitner</div>
       <div class="reco-list" id="stats-recos"><div style="color:var(--text3);font-size:.8rem">Chargement…</div></div>
@@ -3598,8 +3615,51 @@ function _startRecoQuiz(matiere){
 // ════════════════════════════════════════════════════════
 // STATISTIQUES
 // ════════════════════════════════════════════════════════
+function loadWeeklyLearningReview(){
+  var content=document.getElementById('weekly-review-content'),button=document.getElementById('weekly-review-quiz-button');
+  if(!content||!App.user||!App.token){if(content)content.textContent='Connecte-toi pour consulter ton bilan.';if(button)button.disabled=true;return;}
+  if(button)button.disabled=true;content.textContent='Calcul du bilan à partir des activités enregistrées…';
+  var week=document.getElementById('weekly-review-week'),offset=week?parseInt(week.value,10)||0:0;
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success||!res.review){content.textContent=(res&&res.message)||'Le bilan est indisponible.';return;}
+    var r=res.review;content.replaceChildren();
+    var dates=document.createElement('div');dates.style.cssText='font-weight:700;color:var(--text);margin:0 0 9px';dates.textContent='Du '+r.week_start+' au '+r.week_end_exclusive+' (exclu)';content.appendChild(dates);
+    var grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px';
+    function metric(label,value){var card=document.createElement('div');card.style.cssText='background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px';var strong=document.createElement('strong');strong.style.cssText='display:block;color:var(--text);font-size:1rem';strong.textContent=String(value);var small=document.createElement('span');small.style.cssText='font-size:.7rem';small.textContent=label;card.append(strong,small);grid.appendChild(card);}
+    metric('Cours commencés',r.courses_started);metric('Cours terminés',r.courses_completed);metric('Quiz enregistrés',r.quiz_sessions);metric('Questions répondues',r.questions_answered);metric('Réussite',r.accuracy_pct===null?'—':r.accuracy_pct+' %');metric('Temps de quiz',Math.floor((r.quiz_time_seconds||0)/60)+' min');
+    content.appendChild(grid);
+    var subjects=document.createElement('p');subjects.style.margin='7px 0';subjects.textContent='Matières étudiées : '+((r.subjects_studied||[]).join(', ')||'aucune enregistrée');content.appendChild(subjects);
+    var followed=document.createElement('p');followed.style.margin='7px 0';followed.textContent='Cours consultés pendant la période : '+(r.courses_followed||0);content.appendChild(followed);
+    var timeScope=document.createElement('p');timeScope.style.cssText='font-size:.72rem;margin:6px 0;color:var(--text3)';timeScope.textContent=r.quiz_time_scope||'Le temps total de lecture n’est pas mesuré.';content.appendChild(timeScope);
+    var compare=document.createElement('p');compare.style.cssText='margin:9px 0;color:var(--text)';compare.textContent=r.comparison_message||'Comparaison indisponible.';content.appendChild(compare);
+    var mastered=document.createElement('p');mastered.style.margin='8px 0';mastered.textContent='Notions maîtrisées (au moins deux réponses justes, aucune erreur cette semaine) : '+((r.notions_mastered||[]).join('; ')||'aucune notion confirmée cette semaine');content.appendChild(mastered);
+    var reviewItems=r.questions_to_review||[];
+    var reviewTitle=document.createElement('p');reviewTitle.style.cssText='margin:10px 0 4px;color:var(--text);font-weight:700';reviewTitle.textContent='À renforcer';content.appendChild(reviewTitle);
+    if(reviewItems.length){var list=document.createElement('ul');list.style.cssText='padding-left:20px;margin:4px 0';reviewItems.forEach(function(item){var li=document.createElement('li');li.style.margin='5px 0';li.textContent=(item.notion?item.notion+' — ':'')+(item.question||'Question '+item.question_id)+' ('+item.incorrect+' erreur(s))';list.appendChild(li);});content.appendChild(list);}
+    else{var none=document.createElement('div');none.textContent='Aucune question manquée enregistrée dans les réponses détaillées.';content.appendChild(none);}
+    if(r.data_message){var data=document.createElement('p');data.style.cssText='color:var(--warn);font-size:.75rem;margin:8px 0';data.textContent=r.data_message;content.appendChild(data);}
+    if(button)button.disabled=!r.weekly_quiz_available;
+    var quizStatus=document.getElementById('weekly-review-quiz-status');if(quizStatus)quizStatus.textContent=r.weekly_quiz_available?r.weekly_quiz_question_count+' question(s) issues de '+r.weekly_quiz_course_count+' cours consulté(s) · niveau conseillé : '+r.weekly_quiz_difficulty+'.':'Aucune question liée à un cours consulté cette semaine.';
+  }).withFailureHandler(function(){content.textContent='Connexion au serveur indisponible. Réessaie.';})
+    .getWeeklyLearningReview({token:App.token,week_offset:offset});
+}
+
+function startWeeklyReviewQuiz(){
+  var button=document.getElementById('weekly-review-quiz-button'),status=document.getElementById('weekly-review-quiz-status');
+  if(!App.token||App.localMode||!navigator.onLine){if(status)status.textContent='Connecte-toi à Internet pour démarrer ce quiz.';return;}
+  var week=document.getElementById('weekly-review-week'),offset=week?parseInt(week.value,10)||0:0;
+  if(button)button.disabled=true;if(status)status.textContent='Préparation du quiz hebdomadaire…';
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success||!Array.isArray(res.question_ids)||!res.question_ids.length){if(status)status.textContent=(res&&res.message)||'Aucune question disponible.';if(button)button.disabled=false;return;}
+    App.quizMatiere='toutes';App.quizNiveau='tous';App.quizQty=res.question_ids.length;App.quizMode='normal';App._tpq=0;
+    App.courseQuestionIds=res.question_ids;App.courseQuizCourseId='';
+    startQuiz();
+  }).withFailureHandler(function(){if(status)status.textContent='Connexion au serveur impossible.';if(button)button.disabled=false;})
+    .getWeeklyReviewQuiz({token:App.token,week_offset:offset});
+}
+
 function loadStats(){
-  if(!App.user)return;showLoader('Chargement des stats…');
+  if(!App.user)return;loadWeeklyLearningReview();showLoader('Chargement des stats…');
   google.script.run
     .withSuccessHandler(res=>{
       hideLoader();if(!res.success)return;const s=res.stats;
