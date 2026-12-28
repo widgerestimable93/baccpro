@@ -163,10 +163,26 @@ function _courseDailyAssignment(userId, date, eligible, serie) {
     if (existingId && eligible.some(function (c) { return c.course_id === existingId; })) return { course_id: existingId, reason: existingReason || 'Un cours de ta série pour avancer dans le programme.' };
 
     var progressSh = _courseEnsureSheet(COURSE_SHEETS.progress, COURSE_PROGRESS_HEADERS);
-    var completed = {};
+    var completed = {}, resumable = null, latestCompleted = null;
     if (progressSh.getLastRow() > 1) {
-      progressSh.getRange(2, 1, progressSh.getLastRow() - 1, 3).getValues().forEach(function (r) {
-        if (clean(r[0]) === userId && clean(r[2]) === 'completed') completed[clean(r[1])] = true;
+      var progressRows = progressSh.getRange(2, 1, progressSh.getLastRow() - 1, COURSE_PROGRESS_HEADERS.length).getValues();
+      progressRows.forEach(function (r, index) {
+        if (clean(r[0]) !== userId) return;
+        var progressCourse = eligible.filter(function (c) { return c.course_id === clean(r[1]); })[0];
+        if (!progressCourse) return;
+        var status = clean(r[2]), seenAt = clean(r[5]), completedAt = clean(r[6]);
+        if (status === 'completed') {
+          completed[clean(r[1])] = true;
+          if (!latestCompleted || completedAt > latestCompleted.completed_at ||
+              (completedAt === latestCompleted.completed_at && index > latestCompleted.index)) {
+            latestCompleted = { course: progressCourse, completed_at: completedAt, index: index };
+          }
+        } else if (status === 'started' && (parseInt(r[3], 10) || 0) < 100) {
+          if (!resumable || seenAt > resumable.last_seen_at ||
+              (seenAt === resumable.last_seen_at && index > resumable.index)) {
+            resumable = { course: progressCourse, last_seen_at: seenAt, index: index };
+          }
+        }
       });
     }
     var fresh = eligible.filter(function (c) { return !completed[c.course_id]; });
@@ -175,12 +191,29 @@ function _courseDailyAssignment(userId, date, eligible, serie) {
     var maxErrors = 0;
     Object.keys(errorCounts).forEach(function (subject) { if (errorCounts[subject] > maxErrors) maxErrors = errorCounts[subject]; });
     var reason = 'Un cours de ta série pour avancer dans le programme.';
-    if (maxErrors > 0) {
+    if (resumable) {
+      pool = [resumable.course];
+      reason = 'Reprends cette leçon là où tu t’étais arrêté.';
+    } else if (maxErrors > 0) {
       var weakSubjects = Object.keys(errorCounts).filter(function (subject) { return errorCounts[subject] === maxErrors; });
       var focused = pool.filter(function (c) { return weakSubjects.indexOf(_normMatiere(c.matiere)) >= 0; });
       if (focused.length) {
         pool = focused;
         reason = 'Révision prioritaire selon tes questions à revoir : ' + weakSubjects.join(', ') + '.';
+      }
+    }
+    if (!resumable && reason === 'Un cours de ta série pour avancer dans le programme.' && latestCompleted) {
+      var previous = latestCompleted.course;
+      var orderedPath = eligible.filter(function (c) {
+        return c.serie === previous.serie && _normMatiere(c.matiere) === _normMatiere(previous.matiere);
+      }).sort(function (a, b) { return (a.ordre - b.ordre) || a.course_id.localeCompare(b.course_id); });
+      var previousIndex = orderedPath.findIndex(function (c) { return c.course_id === previous.course_id; });
+      var next = previousIndex >= 0 ? orderedPath.slice(previousIndex + 1).filter(function (c) {
+        return !completed[c.course_id] && c.ordre > previous.ordre;
+      })[0] : null;
+      if (next) {
+        pool = [next];
+        reason = 'Leçon suivante du parcours ' + next.matiere + ' : ordre ' + next.ordre + '.';
       }
     }
     pool.sort(function (a, b) { return (a.ordre - b.ordre) || a.course_id.localeCompare(b.course_id); });
