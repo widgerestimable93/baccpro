@@ -145,8 +145,10 @@ function testAdditiveCourseSchemaMigration() {
   sheet.appendRow(['COURSE01','SVT','SVT','Chapitre','Leçon','','Objectif','','Contenu','','Résumé','',10,'debutant',0,'DRAFT','date','date','admin']);
   assert.equal(c.ensureCourseSheets().success, true);
   assert.equal(sheet.rows[0][19], 'quiz_question_ids');
+  assert.equal(sheet.rows[0][20], 'source_references');
   assert.equal(sheet.rows[1][0], 'COURSE01', 'les données existantes restent en place');
   assert.equal(sheet.rows[1][19] || '', '', 'la nouvelle colonne reste vide pour les anciens cours');
+  assert.equal(sheet.rows[1][20] || '', '', 'la référence de source reste vide pour les anciens cours');
 }
 
 function testDailyCoursePrioritizesWeakSubject() {
@@ -205,9 +207,63 @@ function testDailyCourseResumesAndFollowsOrderedPath() {
   assert.match(continuation.course.recommendation_reason, /suivante du parcours/i);
 }
 
+function testAiCourseGenerationCreatesReviewDraft() {
+  const c = buildContext();
+  let generatedId = 0;
+  c.genId = () => 'AICOURSE' + String(++generatedId).padStart(3, '0');
+  c.ensureCourseSheets();
+  c._ANTHROPIC_KEY = () => 'unit-test-key';
+  let fetchCount = 0;
+  const generated = {
+    titre: 'Les lois de Newton', introduction: 'Cette leçon étudie les forces et le mouvement.',
+    objectifs: 'Énoncer et appliquer les lois de Newton.', prerequis: 'Connaître la vitesse et l’accélération.',
+    contenu: 'PREMIÈRE LOI\nDans un référentiel galiléen, si la résultante des forces est nulle, la vitesse reste constante.',
+    contenu_fr_ht: 'Premye lwa a esplike kijan mouvman rete menm jan lè fòs total la zewo.',
+    resume: 'La résultante des forces détermine la variation du mouvement.',
+    points_cles: ['Inertie', 'Résultante des forces'], duree_minutes: 18,
+    quiz_suggestions: [0, 1, 2].map(i => ({
+      question: 'Question de contrôle ' + i, choices: ['A', 'B', 'C', 'D'], correct_index: 1,
+      explanation: 'La réponse B est justifiée par la loi étudiée.', concept: 'Deuxième loi de Newton'
+    }))
+  };
+  c.UrlFetchApp = { fetch(url, options) {
+    fetchCount++;
+    assert.equal(url, 'https://api.anthropic.com/v1/messages');
+    assert.equal(options.headers['x-api-key'], 'unit-test-key');
+    assert.match(options.payload, /SUPPORT PÉDAGOGIQUE|SUPPORT PÉDAGOGIQUE/);
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ content: [{ text: JSON.stringify(generated) }] }) };
+  } };
+  const input = {
+    request_id: 'course-generation-request-0001', serie: 'SMP', matiere: 'Physique',
+    chapitre: 'Mécanique', sujet: 'Les lois de Newton', niveau: 'intermediaire',
+    source_references: 'Support de cours fourni par l’enseignant', source_text: 'Support vérifié. '.repeat(12)
+  };
+  const result = c.adminGenerateCourse('admin-token', input);
+  assert.equal(result.success, true);
+  assert.equal(result.statut, 'DRAFT', 'une génération IA reste en brouillon');
+  assert.equal(result.quiz_suggestions.length, 3);
+  assert.equal(fetchCount, 1);
+  const saved = c.adminListCourses('admin-token', { statut: 'DRAFT' }).courses[0];
+  assert.equal(saved.titre, 'Les lois de Newton');
+  assert.equal(saved.source_references, input.source_references);
+  assert.equal(c.SS().getSheetByName('CourseGenerations').rows[1][3], 'DRAFT_CREATED');
+  const history = c.adminListCourseGenerations('admin-token');
+  assert.equal(history.generations.length, 1);
+  const reopened = c.adminGetCourseGeneration('admin-token', input.request_id);
+  assert.equal(reopened.success, true);
+  assert.equal(reopened.course.course_id, result.course_id);
+  assert.equal(reopened.quiz_suggestions.length, 3);
+
+  const denied = c.adminGenerateCourse('bad-token', input);
+  assert.equal(denied.success, false);
+  assert.equal(fetchCount, 1, 'un appel non admin ne contacte jamais le fournisseur IA');
+  assert.equal(c.adminListCourseGenerations('bad-token').success, false, 'historique IA réservé à l’administration');
+}
+
 testCourseLifecycle();
 testAdditiveCourseSchemaMigration();
 testDailyCoursePrioritizesWeakSubject();
 testDailyCourseResumesAndFollowsOrderedPath();
+testAiCourseGenerationCreatesReviewDraft();
 console.log('✅ CourseLibrary : création, publication, recommandation, langue, bibliothèque, progression et autorisations.');
 
