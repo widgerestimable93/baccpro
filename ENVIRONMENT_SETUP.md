@@ -8,7 +8,7 @@ Le module de cours s’appuie sur le Google Apps Script et le Google Sheet déj�
 2. Ajouter les cinq méthodes élève à `API_WHITELIST` : `getCourseOfDay`, `getPublishedCourses`, `getCourseDetail`, `saveCourseProgress` et `getCourseQuiz`.
 3. Dans `getQuestions(params)`, intégrer la branche de sélection par `questionIds` décrite dans `docs/COURSE_OF_DAY_SETUP.md`.
 4. Remplacer la page Admin par la version du dépôt et conserver la page élève synchronisée avec GitHub Pages.
-5. Exécuter `ensureCourseSheets` une fois. Vérifier que les trois feuilles sont présentes avant d’ouvrir la fonction élève.
+5. Exécuter `ensureCourseSheets` une fois. Vérifier que les feuilles `Courses`, `CourseProgress`, `CourseRecommendations` et `CourseGenerations` sont présentes avant d’ouvrir les fonctions.
 6. Déployer une nouvelle version de l’application Web Apps Script.
 7. Depuis l’administration, rédiger puis publier les premières leçons. Pour créer un parcours, saisir des numéros d’ordre croissants dans une même série et une même matière.
 
@@ -16,8 +16,10 @@ Le module de cours s’appuie sur le Google Apps Script et le Google Sheet déj�
 
 - Ne jamais placer un jeton, mot de passe ou clé API dans `Index.html`, `Admin.html`, GitHub Pages ou un commit.
 - Les secrets du backend restent dans **Apps Script → Paramètres du projet → Propriétés du script**.
-- Le code Apps Script existant utilise la propriété `ANTHROPIC_API_KEY` pour ses fonctions IA déjà présentes. La génération de cours IA n’est pas encore implémentée; ne pas supposer que cette propriété suffit à la configurer.
-- Aucun fournisseur IA, aucune clé et aucun coût de génération ne sont ajoutés par le module de cours actuel.
+- La génération de cours réutilise `ANTHROPIC_API_KEY` depuis les Propriétés du script. La clé ne doit jamais être copiée dans l’interface, GitHub ou un message.
+- La génération envoie à Anthropic le texte de support fourni par l’administrateur; elle peut entraîner des frais selon le compte et l’usage. Ne pas y coller de données personnelles, confidentielles ou protégées sans autorisation.
+- Chaque admin a une limite de trois demandes par période de 24 heures. Les résultats sont créés comme brouillons et ne sont jamais publiés automatiquement.
+- Les quiz IA ne sont que des suggestions à relire. Leur import dans la banque QCM et leur association au cours restent manuels. Le test local simule la réponse Claude; un appel réel et la facturation n’ont pas été vérifiés.
 
 ## Mise à jour du PWA
 
