@@ -1382,6 +1382,29 @@ function openUserProfile(userId){
           <div class="up-stat"><div class="up-val">${s.bestScore||0}</div><div class="up-label">Meilleur</div></div>
           <div class="up-stat"><div class="up-val">${u.streak||0} 🔥</div><div class="up-label">Streak</div></div>
         </div>
+        <div style="background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:12px">Parcours d’apprentissage</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="up-serie">Série scolaire</label>
+              <select class="form-select" id="up-serie">
+                <option value="SVT" ${u.serie==='SVT'?'selected':''}>SVT</option>
+                <option value="SMP" ${u.serie==='SMP'?'selected':''}>SMP</option>
+                <option value="SES" ${u.serie==='SES'?'selected':''}>SES</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="up-langue">Langue</label>
+              <select class="form-select" id="up-langue">
+                <option value="fr" ${(!u.langue || u.langue==='fr')?'selected':''}>Français</option>
+                <option value="fr_ht" ${u.langue==='fr_ht'?'selected':''}>Kreyòl ayisyen</option>
+              </select>
+            </div>
+          </div>
+          <div style="font-size:.78rem;color:var(--g400);margin-bottom:12px">Fuseau horaire détecté : ${escHTML(u.fuseau_horaire || 'Non renseigné')}</div>
+          <button class="btn btn-primary btn-sm" onclick="saveAdminLearningProfile('${escAttr(u.id)}')">Enregistrer le parcours</button>
+          <span id="up-learning-msg" style="font-size:.78rem;margin-left:8px"></span>
+        </div>
         ${badges.length?`<div style="margin-bottom:14px"><div style="font-family:'Syne',sans-serif;font-size:.75rem;color:var(--g400);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Badges</div><div class="up-badges">${badges.map(b=>`<span class="up-badge">${b}</span>`).join('')}</div></div>`:''}
         ${Object.keys(byMat).length?`<div><div style="font-family:'Syne',sans-serif;font-size:.75rem;color:var(--g400);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Performance par matière</div>
           ${Object.keys(byMat).map(m=>{const pct=Math.round((byMat[m].total||0)/maxPts*100);const avg=byMat[m].count?Math.round(byMat[m].total/byMat[m].count):0;return`<div class="up-mat-bar"><div class="up-mat-name">${m.substring(0,8)}</div><div class="up-mat-track"><div class="up-mat-fill" style="width:${pct}%;background:${MATIERE_COLORS[m]||'#9BABBF'}88"></div></div><div class="up-mat-val">${avg}pts</div></div>`;}).join('')}
@@ -3081,6 +3104,31 @@ async function startVideoUpload(){const f=document.getElementById('vid-file').fi
 function cancelVideoUploadAdmin(){if(!_activeTusUpload||!_activeTusUid)return;const uid=_activeTusUid;_activeTusUpload.abort(true).then(function(){google.script.run.withSuccessHandler(function(r){document.getElementById('vid-upload-message').textContent=r&&r.success?'Téléversement annulé et fichier temporaire supprimé.':(r&&r.message)||'Annulation Cloudflare non confirmée.';document.getElementById('vid-upload-button').disabled=false;document.getElementById('vid-upload-cancel').style.display='none';document.getElementById('vid-upload-progress').style.display='none';_activeTusUpload=null;_activeTusUid='';}).cancelVideoUpload(State.adminToken,uid);});}
 function setAdminVideoStatus(id,status){google.script.run.withSuccessHandler(function(r){if(!r||!r.success)showToast((r&&r.message)||'Échec','error');loadAdminVideos();}).setVideoStatus(id,status,State.adminToken);}
 function deleteAdminVideo(id){if(!confirm('Supprimer cette entrée vidéo?'))return;google.script.run.withSuccessHandler(function(r){if(!r||!r.success)showToast((r&&r.message)||'Échec','error');loadAdminVideos();}).deleteVideo(id,State.adminToken);}
+function saveAdminLearningProfile(userId) {
+  const serie = document.getElementById('up-serie').value;
+  const langue = document.getElementById('up-langue').value;
+  const msg = document.getElementById('up-learning-msg');
+  msg.textContent = 'Enregistrement…';
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.success) {
+        msg.textContent = (res && res.message) || 'Échec de l’enregistrement.';
+        return;
+      }
+      msg.textContent = 'Profil enregistré.';
+      showToast('Parcours utilisateur mis à jour.', 'success');
+      loadUsers(State.uPage);
+      openUserProfile(userId);
+    })
+    .withFailureHandler(function() {
+      msg.textContent = 'Erreur de connexion. Réessaie.';
+    })
+    .adminUpdateLearningProfile(
+      { userId: userId, serie: serie, langue: langue },
+      State.adminToken
+    );
+}
 </script>
 </body>
 </html>
