@@ -17,7 +17,7 @@ var COURSE_HEADERS = [
 var COURSE_PROGRESS_HEADERS = [
   'user_id','course_id','statut','progress_pct','started_at','last_seen_at','completed_at'
 ];
-var COURSE_DAILY_HEADERS = ['date_locale','user_id','course_id','created_at'];
+var COURSE_DAILY_HEADERS = ['date_locale','user_id','course_id','created_at','raison'];
 var COURSE_STATUSES = ['DRAFT','PUBLISHED','ARCHIVED'];
 
 function _courseEnsureSheet(name, headers) {
@@ -96,6 +96,7 @@ function _coursePublic(course, progress, language) {
   var out = {};
   COURSE_HEADERS.forEach(function (key) { out[key] = course[key]; });
   out.language_used = language || 'fr';
+  if (course.recommendation_reason) out.recommendation_reason = clean(course.recommendation_reason);
   if (language === 'fr_ht' && course.contenu_fr_ht) out.contenu = course.contenu_fr_ht;
   out.progress = progress ? {
     status: clean(progress.data[2]) || 'not_started',
@@ -129,17 +130,37 @@ function _courseDailyIndex(userId, date, serie, count) {
   return n;
 }
 
+function _courseRecentErrorCounts(userId) {
+  var counts = {};
+  try {
+    if (typeof SHEETS === 'undefined' || !SHEETS.ERREURS) return counts;
+    var sh = getSheet(SHEETS.ERREURS);
+    if (!sh || sh.getLastRow() < 2) return counts;
+    var values = sh.getDataRange().getValues();
+    var cutoff = nowMs() - 180 * 24 * 60 * 60 * 1000;
+    for (var i = 1; i < values.length; i++) {
+      if (clean(values[i][CFG.E.user_id]) !== userId) continue;
+      var date = values[i][CFG.E.date];
+      var timestamp = date instanceof Date ? date.getTime() : new Date(clean(date)).getTime();
+      if (!isNaN(timestamp) && timestamp < cutoff) continue;
+      var subject = _normMatiere(clean(values[i][CFG.E.matiere]));
+      if (subject) counts[subject] = (counts[subject] || 0) + 1;
+    }
+  } catch (e) { Logger.log('[COURSES] recent error stats unavailable: ' + e.message); }
+  return counts;
+}
+
 function _courseDailyAssignment(userId, date, eligible, serie) {
   var sh = _courseEnsureSheet(COURSE_SHEETS.daily, COURSE_DAILY_HEADERS);
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     var values = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [];
-    var existingId = '';
+    var existingId = '', existingReason = '';
     for (var i = values.length - 1; i >= 0; i--) {
-      if (clean(values[i][0]) === date && clean(values[i][1]) === userId) { existingId = clean(values[i][2]); break; }
+      if (clean(values[i][0]) === date && clean(values[i][1]) === userId) { existingId = clean(values[i][2]); existingReason = clean(values[i][4]); break; }
     }
-    if (existingId && eligible.some(function (c) { return c.course_id === existingId; })) return existingId;
+    if (existingId && eligible.some(function (c) { return c.course_id === existingId; })) return { course_id: existingId, reason: existingReason || 'Un cours de ta série pour avancer dans le programme.' };
 
     var progressSh = _courseEnsureSheet(COURSE_SHEETS.progress, COURSE_PROGRESS_HEADERS);
     var completed = {};
@@ -150,10 +171,22 @@ function _courseDailyAssignment(userId, date, eligible, serie) {
     }
     var fresh = eligible.filter(function (c) { return !completed[c.course_id]; });
     var pool = fresh.length ? fresh : eligible;
+    var errorCounts = _courseRecentErrorCounts(userId);
+    var maxErrors = 0;
+    Object.keys(errorCounts).forEach(function (subject) { if (errorCounts[subject] > maxErrors) maxErrors = errorCounts[subject]; });
+    var reason = 'Un cours de ta série pour avancer dans le programme.';
+    if (maxErrors > 0) {
+      var weakSubjects = Object.keys(errorCounts).filter(function (subject) { return errorCounts[subject] === maxErrors; });
+      var focused = pool.filter(function (c) { return weakSubjects.indexOf(_normMatiere(c.matiere)) >= 0; });
+      if (focused.length) {
+        pool = focused;
+        reason = 'Révision prioritaire selon tes questions à revoir : ' + weakSubjects.join(', ') + '.';
+      }
+    }
     pool.sort(function (a, b) { return (a.ordre - b.ordre) || a.course_id.localeCompare(b.course_id); });
     var courseId = pool[_courseDailyIndex(userId, date, serie, pool.length)].course_id;
-    sh.appendRow([date, userId, courseId, fmtDate(new Date())]);
-    return courseId;
+    sh.appendRow([date, userId, courseId, fmtDate(new Date()), reason]);
+    return { course_id: courseId, reason: reason };
   } finally {
     lock.releaseLock();
   }
@@ -170,8 +203,9 @@ function getCourseOfDay(params) {
     var all = _courseReadAll();
     var eligible = all.filter(function (c) { return _courseEligible(c, user); });
     if (!eligible.length) return ok({ course: null, date: date, serie: serie, message: 'Aucun cours publié pour ta série. Reviens après la publication d’un cours.' });
-    var id = _courseDailyAssignment(user.id, date, eligible, serie);
-    var course = eligible.filter(function (c) { return c.course_id === id; })[0] || eligible[0];
+    var assignment = _courseDailyAssignment(user.id, date, eligible, serie);
+    var course = eligible.filter(function (c) { return c.course_id === assignment.course_id; })[0] || eligible[0];
+    course.recommendation_reason = assignment.reason;
     var progress = _courseProgressFor(user.id, course.course_id);
     var language = user.langue === 'fr_ht' && course.contenu_fr_ht ? 'fr_ht' : 'fr';
     return ok({ course: _coursePublic(course, progress, language), date: date, serie: serie });
