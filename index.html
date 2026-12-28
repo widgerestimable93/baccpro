@@ -2605,7 +2605,7 @@ function startQuiz(){
   // ── Charger les questions (après reset de la session si connecté) ─
   function _doLoadQuestions(){
     if(!navigator.onLine){_startOfflineQuizFromCache();return;}
-    google.script.run
+    var quizRunner=google.script.run
       .withSuccessHandler(res=>{
         hideLoader();
         if(!res.success||!res.questions||!res.questions.length){
