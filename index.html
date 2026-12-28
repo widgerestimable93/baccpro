@@ -1598,6 +1598,19 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
           <option value="intermediaire">📘 Intermédiaire</option>
           <option value="avance">🔥 Avancé</option>
         </select></div>
+      <div class="form-group"><label class="form-label" for="reg-serie">Série scolaire <span aria-hidden="true">*</span></label>
+        <select class="form-select" id="reg-serie" required>
+          <option value="">Choisis ta série</option>
+          <option value="SVT">SVT — Sciences de la Vie et de la Terre</option>
+          <option value="SMP">SMP — Sciences Mathématiques et Physiques</option>
+          <option value="SES">SES — Sciences Économiques et Sociales</option>
+        </select></div>
+      <div class="form-group"><label class="form-label" for="reg-langue">Préférence d’explication</label>
+        <select class="form-select" id="reg-langue">
+          <option value="fr">Français</option>
+          <option value="fr_ht">Français avec explications en créole haïtien</option>
+        </select></div>
+      <input type="hidden" id="reg-timezone">
       <div class="error-msg" id="reg-error"></div>
       <button class="btn btn-primary" onclick="doRegister()" style="margin-top:8px">Créer mon compte</button>
     </div>
@@ -2038,6 +2051,26 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
       </div>
       <div class="notif-status" id="notif-status">Activer</div>
     </div>
+    <div class="section-title" style="margin-top:20px">🎓 Mon parcours d’apprentissage</div>
+    <div style="background:var(--card);border:1px solid var(--border2);border-radius:14px;padding:16px;margin-bottom:20px">
+      <p style="font-size:.8rem;color:var(--text2);margin:0 0 14px">Personnalise les matières et la langue de tes explications.</p>
+      <div class="form-group"><label class="form-label" for="profile-serie">Série scolaire</label>
+        <select class="form-select" id="profile-serie">
+          <option value="">Choisir une série</option>
+          <option value="SVT">SVT — Sciences de la Vie et de la Terre</option>
+          <option value="SMP">SMP — Sciences Mathématiques et Physiques</option>
+          <option value="SES">SES — Sciences Économiques et Sociales</option>
+        </select></div>
+      <div class="form-group"><label class="form-label" for="profile-langue">Langue des explications</label>
+        <select class="form-select" id="profile-langue">
+          <option value="fr">Français</option>
+          <option value="fr_ht">Français avec explications en créole haïtien</option>
+        </select></div>
+      <div class="form-group"><label class="form-label" for="profile-timezone">Fuseau horaire détecté</label>
+        <input class="form-input" id="profile-timezone" type="text" readonly></div>
+      <div id="profile-learning-msg" role="status" aria-live="polite" style="font-size:.8rem;color:var(--text2);min-height:1.2em;margin:8px 0"></div>
+      <button class="btn btn-primary" onclick="saveLearningProfile()" style="width:100%">Enregistrer mon parcours</button>
+    </div>
     <div class="section-title">🏅 Mes badges</div>
     <div class="badges-grid" id="badges-grid"></div>
   </div>
@@ -2396,10 +2429,14 @@ function doRegister(){
   const email=document.getElementById('reg-email').value.trim();
   const pass=document.getElementById('reg-password').value;
   const niveau=document.getElementById('reg-niveau').value;
+  const serie=document.getElementById('reg-serie').value;
+  const langue=document.getElementById('reg-langue').value;
+  const fuseau_horaire=detectLearningTimezone();
   const errEl=document.getElementById('reg-error');
   errEl.classList.remove('show');
   if(!email||!pass){ showError(errEl,'Remplis tous les champs.'); return; }
   if(pass.length<4){ showError(errEl,'Mot de passe trop court (min 4).'); return; }
+  if(!serie){ showError(errEl,'Choisis ta série scolaire pour créer ton compte.'); return; }
   _authPending=true;
   showLoader('Création du compte…');
   google.script.run
@@ -2410,7 +2447,7 @@ function doRegister(){
       else showError(errEl,res.message);
     })
     .withFailureHandler(err=>{ _authPending=false; hideLoader(); showError(errEl,'Erreur : '+err.message); })
-    .register({email,password:pass,niveau});
+    .register({email,password:pass,niveau,serie,langue,fuseau_horaire});
 }
 function doLogout(){
   if(App.token) google.script.run.destroySession(App.token);
@@ -3632,6 +3669,7 @@ function loadLeaderboard(){
 function loadProfile(){
   if(!App.user)return;
   const u=App.user;
+  setLearningProfileFields(u);
   const av=document.getElementById('profile-avatar');if(av)av.textContent=u.email.substring(0,2).toUpperCase();
   const em=document.getElementById('profile-email');if(em)em.textContent=u.email;
   const nv=document.getElementById('profile-niveau');
@@ -3654,6 +3692,41 @@ function loadProfile(){
     .getUserStats({token:App.token});
 }
 
+function detectLearningTimezone(){
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Port-au-Prince'; }
+  catch(e) { return 'America/Port-au-Prince'; }
+}
+function setLearningProfileFields(user){
+  user=user||{};
+  var serie=document.getElementById('profile-serie');
+  var langue=document.getElementById('profile-langue');
+  var timezone=document.getElementById('profile-timezone');
+  if(serie) serie.value=user.serie||'';
+  if(langue) langue.value=user.langue||'fr';
+  if(timezone) timezone.value=user.fuseau_horaire||detectLearningTimezone();
+}
+function saveLearningProfile(){
+  if(!App.user) return;
+  var serie=document.getElementById('profile-serie');
+  var langue=document.getElementById('profile-langue');
+  var timezone=document.getElementById('profile-timezone');
+  var msg=document.getElementById('profile-learning-msg');
+  if(!serie||!serie.value){ if(msg) msg.textContent='Choisis SVT, SMP ou SES.'; return; }
+  if(!App.token||!navigator.onLine){ if(msg) msg.textContent='Connecte-toi à Internet pour enregistrer ce changement.'; return; }
+  if(msg) msg.textContent='Enregistrement…';
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(res&&res.success&&res.user){
+        App.user=res.user;
+        try{localStorage.setItem('bp_user',JSON.stringify(res.user));}catch(e){}
+        setLearningProfileFields(res.user);
+        if(msg) msg.textContent='Parcours enregistré.';
+        showToast('Ton parcours est enregistré.','success');
+      }else if(msg) msg.textContent=(res&&res.message)||'Impossible d’enregistrer le profil.';
+    })
+    .withFailureHandler(function(){if(msg) msg.textContent='Erreur de connexion. Réessaie.';})
+    .updateLearningProfile({token:App.token,serie:serie.value,langue:langue?langue.value:'fr',fuseau_horaire:timezone?timezone.value:detectLearningTimezone()});
+}
 // ════════════════════════════════════════════════════════
 // NAVIGATION ÉTENDUE (surcharge showPage)
 // ════════════════════════════════════════════════════════
