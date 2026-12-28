@@ -59,7 +59,7 @@ Le contenu est du texte brut. Les balises HTML sont affichées comme du texte et
 - Une session valide et une série SVT, SMP ou SES sont nécessaires.
 - Le cours du jour est stable pour le même élève jusqu’au changement de sa date locale.
 - Les cours publiés pour `ALL` sont accessibles aux trois séries.
-- Les recommandations donnent priorité à une matière avec le plus de questions ratées dans les 180 derniers jours, lorsque des cours correspondants sont publiés. Sinon, elles continuent parmi les cours non terminés.
+- Les recommandations reprennent d’abord une leçon commencée. En l’absence de reprise, elles ciblent une matière avec des questions ratées dans les 180 derniers jours. Sinon, après une leçon terminée, elles proposent le prochain ordre disponible dans la même série et la même matière; l’ordre doit être strictement croissant. Sans suite ordonnée, elles choisissent parmi les cours non terminés.
 - La lecture enregistre des paliers de progression sans diminuer un progrès déjà sauvegardé; le bouton de fin valide 100 %.
 - Une leçon peut associer jusqu’à 30 IDs de questions existantes de la même matière. Le bouton « Quiz du cours » appelle `getCourseQuiz` avec l’identifiant du cours; le serveur relit les IDs publiés et réutilise le quota, le mélange et le moteur QCM actuel.
 - La progression terminée ne peut pas être rétrogradée par un appel ultérieur « commencé ».
