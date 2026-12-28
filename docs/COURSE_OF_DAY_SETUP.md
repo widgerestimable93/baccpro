@@ -58,6 +58,9 @@ Le contenu est du texte brut. Les balises HTML sont affichées comme du texte et
 - Une session valide et une série SVT, SMP ou SES sont nécessaires.
 - Le cours du jour est stable pour le même élève jusqu’au changement de sa date locale.
 - Les cours publiés pour `ALL` sont accessibles aux trois séries.
+- Les recommandations donnent priorité à une matière avec le plus de questions ratées dans les 180 derniers jours, lorsque des cours correspondants sont publiés. Sinon, elles continuent parmi les cours non terminés.
+- La lecture enregistre des paliers de progression sans diminuer un progrès déjà sauvegardé; le bouton de fin valide 100 %.
+- Une leçon peut associer jusqu’à 30 IDs de questions existantes de la même matière. Le démarrage, le quota, le mélange et le score réutilisent le moteur QCM actuel.
 - La progression terminée ne peut pas être rétrogradée par un appel ultérieur « commencé ».
 - Hors ligne, le dernier cours consulté est lisible si son contenu est déjà en cache; les changements de progression sont gardés localement en attente de synchronisation.
 - L’API Apps Script doit être redéployée pour rendre ces fonctions accessibles depuis le PWA. Le code source seul ne met pas à jour le déploiement actif.
