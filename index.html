@@ -8795,6 +8795,7 @@ function startCourseQuiz(){
   var course=App.currentCourse;if(!course)return;
   App.courseQuestionIds=String(course.quiz_question_ids||'').split(/[\s,;]+/).filter(Boolean);
   App.courseQuizCourseId=App.courseQuestionIds.length?course.course_id:'';
+  App._quizRequestId='cq_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,14);
   App._preserveCourseQuiz=true;
   showPage('quiz-config','normal');
   var subject=course.matiere||'toutes';
