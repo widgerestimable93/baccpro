@@ -1412,6 +1412,11 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
 .admin-tab.active{background:rgba(255,107,0,.15);color:#FF6B00;}
 
 </style>
+<style>
+.course-day-card{margin:2px 0 22px;padding:18px;border:1px solid rgba(0,190,255,.28);border-radius:18px;background:linear-gradient(135deg,rgba(21,101,192,.2),rgba(0,229,255,.055));box-shadow:0 12px 28px rgba(0,0,0,.12)}
+.course-day-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.course-eyebrow{font-size:.67rem;font-weight:800;letter-spacing:.1em;color:var(--accent)}.course-day-top h2{font-family:'Syne',sans-serif;font-size:1.2rem;margin:5px 0 0;color:var(--text)}.course-day-mark{padding:5px 9px;border:1px solid rgba(0,229,255,.32);border-radius:99px;color:var(--accent);font-size:.62rem;font-weight:800;letter-spacing:.08em}.course-day-content{min-height:52px;padding:15px 0;color:var(--text2);font-size:.88rem;line-height:1.55}.course-day-content strong{display:block;color:var(--text);font-family:'Syne',sans-serif;font-size:1.03rem;margin-bottom:5px}.course-day-meta{font-size:.75rem;color:var(--text3)}.course-day-actions{display:flex;gap:9px;flex-wrap:wrap}.course-open-btn,.course-library-btn{width:auto!important;margin:0!important;padding:10px 15px!important}.course-reader,.course-library{width:min(900px,100%);margin:0 auto;padding:clamp(16px,4vw,32px);box-sizing:border-box}.course-reader-state{padding:24px 18px;color:var(--text2);border:1px solid var(--border);border-radius:16px;background:var(--card)}.course-hero{padding:22px;border:1px solid var(--border);border-radius:20px;background:linear-gradient(140deg,rgba(21,101,192,.2),var(--card))}.course-hero h1{font-family:'Syne',sans-serif;margin:9px 0 8px;font-size:clamp(1.35rem,4vw,2rem);color:var(--text);line-height:1.25}.course-kicker{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}.course-meta{color:var(--text2);font-size:.82rem;line-height:1.6}.course-block{margin-top:16px;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card)}.course-block h2{font-family:'Syne',sans-serif;color:var(--text);font-size:1rem;margin:0 0 10px}.course-copy{white-space:pre-wrap;color:var(--text2);line-height:1.75;font-size:.94rem;overflow-wrap:anywhere}.course-reader-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}.course-reader-actions .btn{width:auto!important;margin:0!important;padding:12px 16px!important}.course-progress-note{font-size:.78rem;color:var(--text3);margin-top:10px}.course-search-label{display:block;color:var(--text2);font-size:.82rem;font-weight:700;margin-bottom:8px}.course-search-row{display:flex;gap:8px;flex-wrap:wrap}.course-search-row input{min-width:190px;flex:1;padding:12px 14px;border:1px solid var(--border2);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.course-search-row .btn{width:auto!important;margin:0!important;padding:10px 16px!important}.course-library-results{display:grid;gap:10px;margin:18px 0}.course-library-card{display:flex;gap:12px;align-items:center;text-align:left;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);cursor:pointer}.course-library-card:hover{border-color:var(--blue2);background:var(--card-h)}.course-library-card .course-library-icon{font-size:1.3rem}.course-library-card strong{display:block;font-family:'Syne',sans-serif}.course-library-card small{display:block;margin-top:4px;color:var(--text3)}#course-library-more{width:auto!important;margin:0 auto!important;padding:10px 16px!important}
+@media(max-width:520px){.course-day-card{padding:15px}.course-reader,.course-library{padding:14px}.course-block{padding:15px}.course-day-actions .btn{flex:1}}
+</style>
 </head>
 <body>
 <audio id="bg-music" loop preload="none" style="display:none">
@@ -1646,6 +1651,11 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
     </div>
   </div>
   <div class="dash-body">
+<section class="course-day-card" id="course-day-card" aria-labelledby="course-day-heading">
+      <div class="course-day-top"><div><div class="course-eyebrow">📚 TON PARCOURS</div><h2 id="course-day-heading">Cours du jour</h2></div><span class="course-day-mark">DU JOUR</span></div>
+      <div id="course-day-content" class="course-day-content" aria-live="polite">Chargement de ta recommandation…</div>
+      <div class="course-day-actions"><button class="btn btn-primary course-open-btn" id="course-day-open" type="button" onclick="openDailyCourse()" disabled>Ouvrir le cours</button><button class="btn btn-outline course-library-btn" type="button" onclick="showPage('courses')">Tous les cours</button></div>
+    </section>
     <div class="section-title">Actions rapides</div>
     <div class="dash-actions">
       <div class="premium-banner-dash" id="dash-premium-banner" onclick="showPage('premium')" style="display:none">
@@ -1705,6 +1715,32 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
     <div class="section-title" style="margin-top:22px">🧠 Recommandations</div>
     <div class="reco-list" id="dash-recos"><div style="color:var(--text3);font-size:.8rem;padding:8px 0">Joue des quiz pour obtenir des recommandations.</div></div>
   </div>
+</div>
+
+<!-- ════════ COURS DU JOUR ════════ -->
+<div class="page" id="page-course-day">
+  <div class="page-header">
+    <button class="back-btn" type="button" onclick="showPage('dashboard')" aria-label="Retour">←</button>
+    <div class="page-title">Cours du jour</div>
+    <div style="margin-left:auto"><button class="settings-btn" type="button" onclick="openSettings()" aria-label="Paramètres">⚙️</button></div>
+  </div>
+  <main class="course-reader" id="course-reader" aria-live="polite">
+    <div class="course-reader-state">Choisis un cours pour commencer.</div>
+  </main>
+</div>
+
+<!-- ════════ BIBLIOTHÈQUE DE COURS ════════ -->
+<div class="page" id="page-courses">
+  <div class="page-header">
+    <button class="back-btn" type="button" onclick="showPage('dashboard')" aria-label="Retour">←</button>
+    <div class="page-title">Bibliothèque de cours</div>
+  </div>
+  <main class="course-library">
+    <label class="course-search-label" for="course-search">Chercher un cours</label>
+    <div class="course-search-row"><input id="course-search" type="search" maxlength="120" placeholder="Matière, chapitre ou titre"><button class="btn btn-primary" type="button" onclick="loadCourseLibrary(1)">Rechercher</button></div>
+    <div id="course-library-results" class="course-library-results" aria-live="polite">Les cours apparaîtront ici.</div>
+    <button id="course-library-more" class="btn btn-outline" type="button" style="display:none" onclick="loadCourseLibrary(App.courseLibraryPage+1)">Afficher plus</button>
+  </main>
 </div>
 
 <!-- ════════ CONFIG QUIZ ════════ -->
@@ -8601,6 +8637,181 @@ function closeVideoPlayer(){const m=document.getElementById('video-player-modal'
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeVideoPlayer();});
 </script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js" defer></script>
+<script>
+
+// ════════════════════════════════════════════════════════
+// COURS DU JOUR — interface élève et synchronisation légère
+// ════════════════════════════════════════════════════════
+App.courseOfDay = null;
+App.currentCourse = null;
+App.courseLibraryPage = 0;
+App.courseLibraryHasMore = false;
+var _courseLoadKey = '';
+var _courseLoadPending = false;
+
+function _courseCacheKey(date){ return 'bp_course_day_' + (App.user && App.user.id || 'guest') + '_' + date; }
+function _courseClientDate(){
+  var tz=App.user&&App.user.fuseau_horaire||'America/Port-au-Prince';
+  try{
+    var parts=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    var map={};parts.forEach(function(p){map[p.type]=p.value;});return map.year+'-'+map.month+'-'+map.day;
+  }catch(e){return new Date().toISOString().slice(0,10);}
+}
+function _courseText(node,value){ if(node) node.textContent=value==null?'':String(value); }
+function _courseSetCard(message,course){
+  var body=document.getElementById('course-day-content'),open=document.getElementById('course-day-open');
+  if(!body||!open)return;
+  body.replaceChildren();
+  if(!course){ _courseText(body,message||'Aucun cours disponible pour le moment.');open.disabled=true;open.textContent='Ouvrir le cours';return; }
+  var title=document.createElement('strong');title.textContent=course.titre||'Cours recommandé';body.appendChild(title);
+  var meta=document.createElement('div');meta.className='course-day-meta';meta.textContent=(course.matiere||'')+' · '+(course.chapitre||'')+' · '+(course.duree_minutes||10)+' min';body.appendChild(meta);
+  var desc=document.createElement('div');desc.style.marginTop='7px';desc.textContent=course.introduction||course.resume||'Un cours adapté à ta série t’attend.';body.appendChild(desc);
+  if(course.progress&&course.progress.status==='completed'){
+    var done=document.createElement('div');done.className='course-day-meta';done.style.marginTop='6px';done.textContent='✅ Cours terminé aujourd’hui';body.appendChild(done);
+  }
+  open.disabled=false;open.textContent=course.progress&&course.progress.status==='completed'?'Revoir le cours':'Ouvrir le cours';
+}
+function loadCourseOfDay(force){
+  if(!App.user||App.user.local)return;
+  var date=_courseClientDate(),key=(App.user.id||'')+'|'+date;
+  if(_courseLoadPending&&!force)return;
+  if(_courseLoadKey===key&&!force&&App.courseOfDay){_courseSetCard('',App.courseOfDay);return;}
+  var cacheKey=_courseCacheKey(date),cached=null;
+  try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch(e){}
+  if(cached&&cached.course){App.courseOfDay=cached.course;_courseSetCard(navigator.onLine?'Chargement de ta recommandation…':'📴 Dernier cours enregistré sur cet appareil',cached.course);}
+  else _courseSetCard(!App.user.serie?'Choisis ta série dans ton profil pour recevoir un cours adapté.':'Chargement de ta recommandation…',null);
+  if(!App.token||!navigator.onLine){ if(!cached&&App.user.serie)_courseSetCard('Connecte-toi à Internet pour charger ton cours du jour.',null);return; }
+  _courseLoadPending=true;
+  var token=App.token;
+  google.script.run.withSuccessHandler(function(res){
+    _courseLoadPending=false;if(token!==App.token)return;
+    if(res&&res.success&&res.course){
+      App.courseOfDay=res.course;_courseLoadKey=key;
+      try{localStorage.setItem(_courseCacheKey(res.date||date),JSON.stringify({date:res.date||date,course:res.course}));}catch(e){}
+      _courseSetCard('',res.course);
+    }else if(res&&res.success){App.courseOfDay=null;_courseLoadKey=key;_courseSetCard(res.message||'Aucun cours publié pour ta série.',null);}
+    else if(!cached)_courseSetCard((res&&res.message)||'Impossible de charger le cours du jour.',null);
+  }).withFailureHandler(function(){
+    _courseLoadPending=false;if(token!==App.token)return;
+    if(cached){App.courseOfDay=cached.course;_courseSetCard('📴 Dernier cours enregistré sur cet appareil',cached.course);}
+    else _courseSetCard('Connexion au serveur indisponible. Réessaie quand Internet revient.',null);
+  }).getCourseOfDay({token:token});
+}
+function openDailyCourse(){ if(App.courseOfDay)openCourse(App.courseOfDay.course_id); }
+function _courseBlock(parent,title,text){
+  if(!text)return;
+  var block=document.createElement('section');block.className='course-block';
+  var h=document.createElement('h2');h.textContent=title;block.appendChild(h);
+  var copy=document.createElement('div');copy.className='course-copy';copy.textContent=String(text);block.appendChild(copy);parent.appendChild(block);
+}
+function _renderCourse(course){
+  var root=document.getElementById('course-reader');if(!root)return;
+  root.replaceChildren();App.currentCourse=course;
+  var hero=document.createElement('header');hero.className='course-hero';
+  var kicker=document.createElement('div');kicker.className='course-kicker';kicker.textContent=(course.serie==='ALL'?'Toutes les séries':course.serie)+' · '+(course.matiere||'');hero.appendChild(kicker);
+  var h=document.createElement('h1');h.textContent=course.titre||'Cours';hero.appendChild(h);
+  var meta=document.createElement('div');meta.className='course-meta';meta.textContent=(course.chapitre||'')+' · '+(course.duree_minutes||10)+' min · '+(course.niveau||'débutant');hero.appendChild(meta);root.appendChild(hero);
+  _courseBlock(root,'Introduction',course.introduction);
+  _courseBlock(root,'Objectifs',course.objectifs);
+  _courseBlock(root,'Avant de commencer',course.prerequis);
+  _courseBlock(root,course.language_used==='fr_ht'?'Eksplikasyon an kreyòl':'Leçon',course.contenu);
+  _courseBlock(root,'Résumé',course.resume);
+  _courseBlock(root,'À retenir',course.points_cles);
+  var actions=document.createElement('div');actions.className='course-reader-actions';
+  var complete=document.createElement('button');complete.type='button';complete.className='btn btn-primary';
+  var isDone=course.progress&&course.progress.status==='completed';complete.textContent=isDone?'✅ Cours terminé':'Marquer le cours comme terminé';complete.disabled=!!isDone;
+  complete.addEventListener('click',function(){completeCourse(complete);});actions.appendChild(complete);
+  var quiz=document.createElement('button');quiz.type='button';quiz.className='btn btn-outline';quiz.textContent='📝 Faire un quiz sur cette matière';quiz.addEventListener('click',startCourseQuiz);actions.appendChild(quiz);
+  root.appendChild(actions);
+  var note=document.createElement('div');note.className='course-progress-note';note.textContent=isDone?'Ta progression est enregistrée.':'Ton cours sera marqué terminé quand tu appuieras sur le bouton.';root.appendChild(note);
+  if(!isDone)saveCourseProgressLocal(course.course_id,false);
+}
+function openCourse(courseId){
+  if(!courseId)return;
+  showPage('course-day');
+  var root=document.getElementById('course-reader');root.innerHTML='';
+  var state=document.createElement('div');state.className='course-reader-state';state.textContent='Ouverture du cours…';root.appendChild(state);
+  var cached=App.courseOfDay&&App.courseOfDay.course_id===courseId?App.courseOfDay:null;
+  if(cached&&!navigator.onLine){_renderCourse(cached);return;}
+  if(!App.token||!navigator.onLine){if(cached){_renderCourse(cached);return;}state.textContent='Une connexion Internet est nécessaire pour ouvrir ce cours.';return;}
+  var token=App.token;
+  google.script.run.withSuccessHandler(function(res){
+    if(token!==App.token)return;
+    if(res&&res.success&&res.course){_renderCourse(res.course);if(App.courseOfDay&&App.courseOfDay.course_id===courseId){App.courseOfDay=res.course;try{localStorage.setItem(_courseCacheKey(_courseClientDate()),JSON.stringify({date:_courseClientDate(),course:res.course}));}catch(e){}}}
+    else state.textContent=(res&&res.message)||'Cours introuvable.';
+  }).withFailureHandler(function(){if(cached)_renderCourse(cached);else state.textContent='Impossible de joindre le serveur. Réessaie quand Internet revient.';})
+    .getCourseDetail({token:token,course_id:courseId});
+}
+function _queueCourseProgress(courseId,completed){
+  try{var q=JSON.parse(localStorage.getItem('bp_course_progress_queue')||'[]');q.push({course_id:courseId,completed:!!completed});localStorage.setItem('bp_course_progress_queue',JSON.stringify(q.slice(-30)));}catch(e){}
+}
+function saveCourseProgressLocal(courseId,completed){
+  if(!courseId)return;
+  if(!App.token||!navigator.onLine){_queueCourseProgress(courseId,completed);return;}
+  var token=App.token;
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){_queueCourseProgress(courseId,completed);return;}
+    if(App.currentCourse&&App.currentCourse.course_id===courseId){App.currentCourse.progress=App.currentCourse.progress||{};App.currentCourse.progress.status=res.status;App.currentCourse.progress.percent=res.progress_pct;}
+    if(App.courseOfDay&&App.courseOfDay.course_id===courseId){App.courseOfDay.progress=App.courseOfDay.progress||{};App.courseOfDay.progress.status=res.status;App.courseOfDay.progress.percent=res.progress_pct;try{localStorage.setItem(_courseCacheKey(_courseClientDate()),JSON.stringify({date:_courseClientDate(),course:App.courseOfDay}));}catch(e){}}
+  }).withFailureHandler(function(){if(token===App.token)_queueCourseProgress(courseId,completed);})
+    .saveCourseProgress({token:token,course_id:courseId,completed:!!completed,progress_pct:completed?100:0});
+}
+function completeCourse(button){
+  var course=App.currentCourse;if(!course)return;
+  if(!navigator.onLine){_queueCourseProgress(course.course_id,true);course.progress=course.progress||{};course.progress.status='completed';course.progress.percent=100;button.disabled=true;button.textContent='✅ Terminé — synchronisation en attente';showToast('Cours marqué terminé sur cet appareil. Synchronisation à la reconnexion.','warn');return;}
+  button.disabled=true;button.textContent='Enregistrement…';
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.success){course.progress=course.progress||{};course.progress.status='completed';course.progress.percent=100;button.textContent='✅ Cours terminé';var n=document.querySelector('.course-progress-note');if(n)n.textContent='Ta progression est enregistrée.';if(App.courseOfDay&&App.courseOfDay.course_id===course.course_id){App.courseOfDay.progress=course.progress;try{localStorage.setItem(_courseCacheKey(_courseClientDate()),JSON.stringify({date:_courseClientDate(),course:App.courseOfDay}));}catch(e){}}showToast('Cours terminé, bravo !','success');}
+    else{button.disabled=false;button.textContent='Marquer le cours comme terminé';showToast((res&&res.message)||'Impossible d’enregistrer la progression.','error');}
+  }).withFailureHandler(function(){_queueCourseProgress(course.course_id,true);course.progress=course.progress||{};course.progress.status='completed';course.progress.percent=100;button.textContent='✅ Terminé — synchronisation en attente';showToast('Progression gardée sur cet appareil; elle sera synchronisée à la reconnexion.','warn');})
+    .saveCourseProgress({token:App.token,course_id:course.course_id,completed:true,progress_pct:100});
+}
+function startCourseQuiz(){
+  var course=App.currentCourse;if(!course)return;
+  showPage('quiz-config','normal');
+  var subject=course.matiere||'toutes';
+  var button=Array.prototype.slice.call(document.querySelectorAll('.matiere-btn')).filter(function(b){return b.dataset.matiere===subject;})[0];
+  if(button)selectMatiere(button);
+}
+function loadCourseLibrary(page){
+  var results=document.getElementById('course-library-results');if(!results)return;
+  page=Math.max(1,parseInt(page,10)||1);var q=(document.getElementById('course-search')||{}).value||'';
+  if(page===1){App.courseLibraryPage=0;results.replaceChildren();var loading=document.createElement('div');loading.className='course-reader-state';loading.textContent='Chargement des cours…';results.appendChild(loading);}
+  var token=App.token;if(!token||!navigator.onLine){results.textContent='Connecte-toi à Internet pour parcourir la bibliothèque.';return;}
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){results.textContent=(res&&res.message)||'Impossible de charger les cours.';return;}
+    if(page===1)results.replaceChildren();
+    (res.courses||[]).forEach(function(course){
+      var card=document.createElement('button');card.type='button';card.className='course-library-card';
+      var icon=document.createElement('span');icon.className='course-library-icon';icon.textContent='📘';card.appendChild(icon);
+      var text=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small');title.textContent=course.titre;meta.textContent=course.matiere+' · '+course.chapitre+' · '+course.duree_minutes+' min'+(course.progress&&course.progress.status==='completed'?' · terminé':'');text.appendChild(title);text.appendChild(meta);card.appendChild(text);
+      card.addEventListener('click',function(){openCourse(course.course_id);});results.appendChild(card);
+    });
+    App.courseLibraryPage=page;App.courseLibraryHasMore=!!res.has_more;
+    var more=document.getElementById('course-library-more');if(more)more.style.display=App.courseLibraryHasMore?'block':'none';
+    if(page===1&&!(res.courses||[]).length){results.textContent='Aucun cours trouvé pour cette recherche.';}
+  }).withFailureHandler(function(){results.textContent='Connexion au serveur indisponible. Réessaie.';})
+    .getPublishedCourses({token:token,q:q,page:page});
+}
+function _syncCourseProgressQueue(){
+  if(!App.token||!navigator.onLine)return;
+  var q;try{q=JSON.parse(localStorage.getItem('bp_course_progress_queue')||'[]');}catch(e){q=[];}
+  if(!q.length)return;
+  var item=q[0],token=App.token;
+  google.script.run.withSuccessHandler(function(res){if(!res||!res.success)return;q.shift();try{localStorage.setItem('bp_course_progress_queue',JSON.stringify(q));}catch(e){}if(q.length)setTimeout(_syncCourseProgressQueue,150);})
+    .saveCourseProgress({token:token,course_id:item.course_id,completed:item.completed,progress_pct:item.completed?100:0});
+}
+window.addEventListener('online',_syncCourseProgressQueue);
+(function(){
+  var priorShowPage=showPage;
+  showPage=function(pageId,extra){
+    priorShowPage(pageId,extra);
+    if(pageId==='dashboard'){loadCourseOfDay();_syncCourseProgressQueue();}
+    if(pageId==='courses')loadCourseLibrary(1);
+  };
+})();
+
+</script>
 </body>
 </html>
 
