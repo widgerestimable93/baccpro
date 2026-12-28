@@ -279,11 +279,16 @@ function testAiCourseGenerationCreatesReviewDraft() {
   const importedAgain = c.adminImportCourseQuiz('admin-token', input.request_id);
   assert.equal(importedAgain.success, true);
   assert.equal(importedAgain.added_count, 0, 'un second import ne crée pas de doublons');
+  assert.equal(c.adminImportCourseQuiz('bad-token', input.request_id).success, false, 'seul un admin peut importer');
 
-  for (let i = 2; i <= 3; i++) {
-    const next = Object.assign({}, input, { request_id: 'course-generation-request-000' + i });
-    assert.equal(c.adminGenerateCourse('admin-token', next).success, true, 'deuxième et troisième demandes permises');
-  }
+  const secondGeneration = Object.assign({}, input, { request_id: 'course-generation-request-0002' });
+  assert.equal(c.adminGenerateCourse('admin-token', secondGeneration).success, true, 'deuxième demande permise');
+  const reuse = c.adminImportCourseQuiz('admin-token', secondGeneration.request_id);
+  assert.equal(reuse.success, true);
+  assert.equal(reuse.added_count, 0, 'une suggestion déjà présente est réutilisée');
+  assert.equal(reuse.reused_count, 5);
+  const thirdGeneration = Object.assign({}, input, { request_id: 'course-generation-request-0003' });
+  assert.equal(c.adminGenerateCourse('admin-token', thirdGeneration).success, true, 'troisième demande permise');
   const rateLimited = c.adminGenerateCourse('admin-token', Object.assign({}, input, { request_id: 'course-generation-request-0004' }));
   assert.equal(rateLimited.success, false);
   assert.equal(rateLimited.code, 'COURSE_AI_RATE_LIMIT');
