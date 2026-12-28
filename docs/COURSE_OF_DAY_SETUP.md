@@ -24,6 +24,29 @@ Dans `Code.gs`, dans l’objet `API_WHITELIST`, ajouter les entrées suivantes a
 
 Les fonctions `adminListCourses`, `adminSaveCourse` et `adminSetCourseStatus` sont appelées par `google.script.run` depuis la page Admin et ne passent pas par le pont JSONP.
 
+Le moteur de quiz doit aussi accepter la sélection explicite par identifiants. Dans `getQuestions(params)`, juste après le bloc `questionId` existant et avant les filtres par matière/niveau, ajouter :
+
+```javascript
+if (Array.isArray(params.questionIds) && params.questionIds.length) {
+  var requestedIds = params.questionIds.map(clean).filter(Boolean);
+  var uniqueIds = [];
+  requestedIds.forEach(function(id) { if (uniqueIds.indexOf(id) < 0) uniqueIds.push(id); });
+  if (uniqueIds.length > 30) return err('Un quiz de cours est limité à 30 questions.', 'COURSE_QUIZ_LIMIT');
+  if (uniqueIds.length !== requestedIds.length) return err('La liste du quiz contient des doublons.', 'COURSE_QUIZ_DUPLICATE');
+  var byId = {};
+  allQs.forEach(function(q) { byId[q.id] = q; });
+  var courseQuestions = [];
+  for (var i = 0; i < uniqueIds.length; i++) {
+    if (!byId[uniqueIds[i]]) return err('Une question liée au cours est introuvable.', 'COURSE_QUIZ_QUESTION');
+    courseQuestions.push(byId[uniqueIds[i]]);
+  }
+  courseQuestions = _enrichWithLeitner(courseQuestions, uid);
+  return _startQuizWithDailyLimit_(uid, userIsPremium, params.requestId, courseQuestions, 0);
+}
+```
+
+Le formulaire admin accepte une liste d’IDs séparés par virgule. À l’enregistrement, chaque question doit exister et appartenir à la matière du cours; un quiz est limité à 30 questions.
+
 ## Premier contenu
 
 Ouvrir le panneau admin, choisir « Cours du jour », remplir au minimum le titre, le chapitre, les objectifs, le contenu et le résumé, puis enregistrer. Le cours reste en brouillon jusqu’au clic sur « Publier ». Ajouter au moins un cours publié par série avant de tester un compte élève.
