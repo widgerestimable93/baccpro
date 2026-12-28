@@ -8665,6 +8665,7 @@ function _courseSetCard(message,course){
   var title=document.createElement('strong');title.textContent=course.titre||'Cours recommandé';body.appendChild(title);
   var meta=document.createElement('div');meta.className='course-day-meta';meta.textContent=(course.matiere||'')+' · '+(course.chapitre||'')+' · '+(course.duree_minutes||10)+' min';body.appendChild(meta);
   var desc=document.createElement('div');desc.style.marginTop='7px';desc.textContent=course.introduction||course.resume||'Un cours adapté à ta série t’attend.';body.appendChild(desc);
+  if(course.recommendation_reason){var reason=document.createElement('div');reason.className='course-day-meta';reason.style.marginTop='7px';reason.textContent=course.recommendation_reason;body.appendChild(reason);}
   if(course.progress&&course.progress.status==='completed'){
     var done=document.createElement('div');done.className='course-day-meta';done.style.marginTop='6px';done.textContent='✅ Cours terminé aujourd’hui';body.appendChild(done);
   }
