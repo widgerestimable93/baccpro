@@ -8638,7 +8638,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeVideoPl
 </script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js" defer></script>
 <script>
-
 // ════════════════════════════════════════════════════════
 // COURS DU JOUR — interface élève et synchronisation légère
 // ════════════════════════════════════════════════════════
@@ -8721,7 +8720,9 @@ function _renderCourse(course){
   var complete=document.createElement('button');complete.type='button';complete.className='btn btn-primary';
   var isDone=course.progress&&course.progress.status==='completed';complete.textContent=isDone?'✅ Cours terminé':'Marquer le cours comme terminé';complete.disabled=!!isDone;
   complete.addEventListener('click',function(){completeCourse(complete);});actions.appendChild(complete);
-  var quiz=document.createElement('button');quiz.type='button';quiz.className='btn btn-outline';quiz.textContent='📝 Faire un quiz sur cette matière';quiz.addEventListener('click',startCourseQuiz);actions.appendChild(quiz);
+  var quiz=document.createElement('button');quiz.type='button';quiz.className='btn btn-outline';
+  var linked=String(course.quiz_question_ids||'').split(/[\s,;]+/).filter(Boolean);
+  quiz.textContent=linked.length?'📝 Quiz de cette leçon · '+linked.length+' questions':'📝 Quiz sur cette matière';quiz.addEventListener('click',startCourseQuiz);actions.appendChild(quiz);
   root.appendChild(actions);
   var note=document.createElement('div');note.className='course-progress-note';note.textContent=isDone?'Ta progression est enregistrée.':'Ton cours sera marqué terminé quand tu appuieras sur le bouton.';root.appendChild(note);
   if(!isDone)saveCourseProgressLocal(course.course_id,false);
@@ -8768,6 +8769,8 @@ function completeCourse(button){
 }
 function startCourseQuiz(){
   var course=App.currentCourse;if(!course)return;
+  App.courseQuestionIds=String(course.quiz_question_ids||'').split(/[\s,;]+/).filter(Boolean);
+  App._preserveCourseQuiz=true;
   showPage('quiz-config','normal');
   var subject=course.matiere||'toutes';
   var button=Array.prototype.slice.call(document.querySelectorAll('.matiere-btn')).filter(function(b){return b.dataset.matiere===subject;})[0];
@@ -8803,15 +8806,19 @@ function _syncCourseProgressQueue(){
 }
 window.addEventListener('online',_syncCourseProgressQueue);
 (function(){
+  var priorSetupConfigPage=setupConfigPage;
+  setupConfigPage=function(mode){
+    var preserve=App._preserveCourseQuiz===true;App._preserveCourseQuiz=false;
+    if(!preserve)App.courseQuestionIds=[];
+    return priorSetupConfigPage.apply(this,arguments);
+  };
   var priorShowPage=showPage;
   showPage=function(pageId,extra){
     priorShowPage(pageId,extra);
     if(pageId==='dashboard'){loadCourseOfDay();_syncCourseProgressQueue();}
     if(pageId==='courses')loadCourseLibrary(1);
   };
-})();
-
-</script>
+})();</script>
 </body>
 </html>
 
