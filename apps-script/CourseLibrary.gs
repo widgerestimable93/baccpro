@@ -7,7 +7,8 @@
 var COURSE_SHEETS = {
   courses: 'Courses',
   progress: 'CourseProgress',
-  daily: 'CourseRecommendations'
+  daily: 'CourseRecommendations',
+  activity: 'CourseProgressDaily'
 };
 var COURSE_HEADERS = [
   'course_id','serie','matiere','chapitre','titre','introduction','objectifs',
@@ -17,6 +18,7 @@ var COURSE_HEADERS = [
 var COURSE_PROGRESS_HEADERS = [
   'user_id','course_id','statut','progress_pct','started_at','last_seen_at','completed_at'
 ];
+var COURSE_ACTIVITY_HEADERS = ['user_id','course_id','date_locale','last_seen_at','progress_pct','statut'];
 var COURSE_DAILY_HEADERS = ['date_locale','user_id','course_id','created_at','raison'];
 var COURSE_GENERATION_HEADERS = ['request_id','admin_email','created_at','status','course_id','serie','matiere','chapitre','source_length','message','quiz_suggestions_json'];
 var COURSE_STATUSES = ['DRAFT','PUBLISHED','ARCHIVED'];
@@ -52,8 +54,9 @@ function ensureCourseSheets() {
     _courseEnsureSheet(COURSE_SHEETS.courses, COURSE_HEADERS);
     _courseEnsureSheet(COURSE_SHEETS.progress, COURSE_PROGRESS_HEADERS);
     _courseEnsureSheet(COURSE_SHEETS.daily, COURSE_DAILY_HEADERS);
+    _courseEnsureSheet(COURSE_SHEETS.activity, COURSE_ACTIVITY_HEADERS);
     _courseEnsureSheet('CourseGenerations', COURSE_GENERATION_HEADERS);
-    return ok({ message: 'Les feuilles Courses, CourseProgress, CourseRecommendations et CourseGenerations sont prêtes.' });
+    return ok({ message: 'Les feuilles Courses, CourseProgress, CourseProgressDaily, CourseRecommendations et CourseGenerations sont prêtes.' });
   } catch (e) {
     Logger.log('[COURSES] ensureCourseSheets: ' + e.message);
     return err('Initialisation des cours interrompue : ' + e.message, 'COURSE_SCHEMA');
@@ -92,6 +95,23 @@ function _courseProgressFor(userId, courseId) {
     }
   }
   return null;
+}
+
+function _courseRecordDailyActivity(user, courseId, status, percent, timestamp) {
+  var sh = _courseEnsureSheet(COURSE_SHEETS.activity, COURSE_ACTIVITY_HEADERS);
+  var day = _courseLocalDate(user.fuseau_horaire), values = [clean(user.id), clean(courseId), day, timestamp, percent, status];
+  if (sh.getLastRow() > 1) {
+    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COURSE_ACTIVITY_HEADERS.length).getValues();
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (clean(rows[i][0]) === values[0] && clean(rows[i][1]) === values[1] && clean(rows[i][2]) === day) {
+        values[4] = Math.max(parseInt(rows[i][4], 10) || 0, percent);
+        values[5] = clean(rows[i][5]) === 'completed' || status === 'completed' ? 'completed' : 'started';
+        sh.getRange(i + 2, 1, 1, COURSE_ACTIVITY_HEADERS.length).setValues([values]);
+        return;
+      }
+    }
+  }
+  sh.appendRow(values);
 }
 
 function _coursePublic(course, progress, language) {
@@ -317,6 +337,7 @@ function saveCourseProgress(params) {
         status === 'completed' ? (current && clean(current.data[6]) || now) : ''];
       if (current) sh.getRange(current.row, 1, 1, COURSE_PROGRESS_HEADERS.length).setValues([values]);
       else sh.appendRow(values);
+      _courseRecordDailyActivity(auth.user, id, status, percent, now);
       return ok({ course_id: id, status: status, progress_pct: percent, completed_at: values[6] });
     } finally {
       lock.releaseLock();
@@ -623,8 +644,9 @@ function adminImportCourseQuiz(adminToken, requestId) {
     for (var qi = 0; qi < questionIds.length; qi++) {
       if (questionIds[qi]) continue;
       var suggestion = planned[planIndex++];
+      var questionLevel = ({ debutant: 'facile', intermediaire: 'moyen', avance: 'difficile', expert: 'difficile' })[course.niveau] || 'moyen';
       var savedQuestion = addQuestion({
-        matiere: course.matiere, niveau: course.niveau || 'moyen', question: suggestion.question,
+        matiere: course.matiere, niveau: questionLevel, question: suggestion.question,
         choix1: suggestion.choices[0], choix2: suggestion.choices[1], choix3: suggestion.choices[2], choix4: suggestion.choices[3],
         bonne_reponse: suggestion.correct_index + 1, explication: suggestion.explanation
       }, adminToken);
@@ -676,6 +698,195 @@ function getCourseQuiz(params) {
   }
 }
 
+function _courseSummaryDate(value, timezone) {
+  if (value instanceof Date) return Utilities.formatDate(value, normalizeLearningTimezone(timezone), 'yyyy-MM-dd');
+  var raw = clean(value);
+  var match = raw.match(/^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}:\d{2}))?$/);
+  if (match) {
+    if (match[2] && typeof Utilities.parseDate === 'function' && typeof Session !== 'undefined' && Session.getScriptTimeZone) {
+      try { return Utilities.formatDate(Utilities.parseDate(raw, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'), normalizeLearningTimezone(timezone), 'yyyy-MM-dd'); }
+      catch (e) { /* anciennes valeurs texte : utiliser le jour conservé par le journal */ }
+    }
+    return match[1];
+  }
+  var parsed = new Date(raw);
+  return isNaN(parsed.getTime()) ? '' : Utilities.formatDate(parsed, normalizeLearningTimezone(timezone), 'yyyy-MM-dd');
+}
+
+function _courseWeeklyBounds(timezone, weekOffset) {
+  var localToday = _courseLocalDate(timezone), parts = localToday.split('-').map(Number);
+  var todayMs = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  var weekday = new Date(todayMs).getUTCDay();
+  var mondayOffset = (weekday + 6) % 7 + (Math.max(0, parseInt(weekOffset, 10) || 0) * 7);
+  var startMs = todayMs - mondayOffset * 86400000;
+  return { start: new Date(startMs).toISOString().slice(0, 10), end: new Date(startMs + 7 * 86400000).toISOString().slice(0, 10) };
+}
+
+function _courseWeeklyReviewData(user, weekOffset) {
+  var timezone = normalizeLearningTimezone(user.fuseau_horaire), bounds = _courseWeeklyBounds(timezone, weekOffset);
+  function inWindow(value) { var day = _courseSummaryDate(value, timezone); return !!day && day >= bounds.start && day < bounds.end; }
+  var courses = _courseReadAll(), coursesById = {}, followed = {}, subjects = {}, started = 0, completed = 0;
+  courses.forEach(function (course) { coursesById[course.course_id] = course; });
+  var activitySheet = _courseEnsureSheet(COURSE_SHEETS.activity, COURSE_ACTIVITY_HEADERS), trackedCourseIds = {}, activityRowsAvailable = activitySheet.getLastRow() > 1;
+  if (activityRowsAvailable) {
+    var activityRows = activitySheet.getRange(2, 1, activitySheet.getLastRow() - 1, COURSE_ACTIVITY_HEADERS.length).getValues();
+    activityRows.forEach(function (row) {
+      if (clean(row[0]) !== clean(user.id) || !inWindow(row[2])) return;
+      var course = coursesById[clean(row[1])];
+      if (!course) return;
+      followed[course.course_id] = course; trackedCourseIds[course.course_id] = true;
+      subjects[_normMatiere(course.matiere)] = true;
+    });
+  }
+  var progressSheet = _courseEnsureSheet(COURSE_SHEETS.progress, COURSE_PROGRESS_HEADERS);
+  if (progressSheet.getLastRow() > 1) {
+    var progressRows = progressSheet.getRange(2, 1, progressSheet.getLastRow() - 1, COURSE_PROGRESS_HEADERS.length).getValues();
+    progressRows.forEach(function (row) {
+      if (clean(row[0]) !== clean(user.id)) return;
+      var course = coursesById[clean(row[1])];
+      if (!course) return;
+      var startInWeek = inWindow(row[4]), completedInWeek = inWindow(row[6]);
+      if (startInWeek) started++;
+      if (completedInWeek) completed++;
+      if (weekOffset === 0 && !trackedCourseIds[course.course_id] && inWindow(row[5])) {
+        followed[course.course_id] = course;
+        subjects[_normMatiere(course.matiere)] = true;
+      }
+    });
+  }
+
+  var sessions = 0, answered = 0, correct = 0, quizSeconds = 0, incompleteSessions = 0;
+  var questionStats = {}, scoreSheet = typeof SHEETS !== 'undefined' && SHEETS.SCORES ? getSheet(SHEETS.SCORES) : null;
+  if (scoreSheet && scoreSheet.getLastRow() > 1) {
+    var scoreRows = scoreSheet.getDataRange().getValues();
+    scoreRows.slice(1).forEach(function (row) {
+      if (clean(row[CFG.S.user_id]) !== clean(user.id) || !inWindow(row[CFG.S.date])) return;
+      sessions++;
+      subjects[_normMatiere(clean(row[CFG.S.matiere]))] = true;
+      quizSeconds += Math.max(0, parseInt(row[CFG.S.temps_s], 10) || 0);
+      var details = null;
+      try { details = JSON.parse(clean(row[CFG.S.details])); } catch (e) { incompleteSessions++; }
+      if (!Array.isArray(details)) { if (details !== null) incompleteSessions++; return; }
+      details.forEach(function (item) {
+        var id = clean(item.qId);
+        if (!id) return;
+        answered++;
+        if (item.isOk === true) correct++;
+        if (!questionStats[id]) questionStats[id] = { correct: 0, incorrect: 0 };
+        if (item.isOk === true) questionStats[id].correct++; else questionStats[id].incorrect++;
+      });
+    });
+  }
+
+  var questionMap = {}, questionCourses = {};
+  if (typeof readQuestionsAll === 'function') {
+    readQuestionsAll().forEach(function (question) { questionMap[clean(question.id)] = question; });
+  }
+  Object.keys(followed).forEach(function (courseId) {
+    var course = followed[courseId];
+    clean(course.quiz_question_ids).split(/[\s,;]+/).filter(Boolean).forEach(function (id) {
+      if (!questionCourses[id]) questionCourses[id] = [];
+      questionCourses[id].push(course);
+    });
+  });
+
+  var mastered = {}, review = [];
+  Object.keys(questionStats).forEach(function (id) {
+    var stat = questionStats[id], linkedCourses = questionCourses[id] || [], question = questionMap[id];
+    if (stat.incorrect > 0) {
+      review.push({ question_id: id, question: question ? clean(question.question) : '',
+        notion: linkedCourses.length ? linkedCourses[0].chapitre : '', matiere: question ? _normMatiere(question.matiere) : '',
+        correct: stat.correct, incorrect: stat.incorrect });
+    } else if (stat.correct >= 2 && linkedCourses.length) {
+      linkedCourses.forEach(function (course) {
+        var label = _normMatiere(course.matiere) + ' · ' + clean(course.chapitre || course.titre);
+        mastered[label] = true;
+      });
+    }
+  });
+  review.sort(function (a, b) { return (b.incorrect - a.incorrect) || a.question_id.localeCompare(b.question_id); });
+
+  var weeklyAccuracy = answered ? Math.round(correct * 100 / answered) : null;
+  var targetDifficulty = weeklyAccuracy === null ? 'moyen' : weeklyAccuracy < 50 ? 'facile' : weeklyAccuracy >= 80 ? 'difficile' : 'moyen';
+  var difficultyOrder = targetDifficulty === 'facile' ? ['facile', 'moyen', 'difficile'] :
+    targetDifficulty === 'difficile' ? ['difficile', 'moyen', 'facile'] : ['moyen', 'facile', 'difficile'];
+  var groups = Object.keys(followed).map(function (courseId) {
+    var course = followed[courseId];
+    var ids = clean(course.quiz_question_ids).split(/[\s,;]+/).filter(function (id) { return !!questionMap[id]; });
+    ids = ids.map(function (id, index) { return { id: id, index: index }; }).sort(function (a, b) {
+      var aLevel = clean(questionMap[a.id].niveau).toLowerCase(), bLevel = clean(questionMap[b.id].niveau).toLowerCase();
+      var aRank = difficultyOrder.indexOf(aLevel), bRank = difficultyOrder.indexOf(bLevel);
+      return (aRank < 0 ? 99 : aRank) - (bRank < 0 ? 99 : bRank) || a.index - b.index;
+    }).map(function (item) { return item.id; });
+    return { course_id: courseId, ids: ids };
+  }).filter(function (group) { return group.ids.length; });
+  var weeklyQuizIds = [], position = 0;
+  while (weeklyQuizIds.length < 10) {
+    var added = false;
+    groups.forEach(function (group) {
+      if (position < group.ids.length && weeklyQuizIds.length < 10) {
+        var qid = group.ids[position];
+        if (weeklyQuizIds.indexOf(qid) < 0) weeklyQuizIds.push(qid);
+        added = true;
+      }
+    });
+    if (!added) break;
+    position++;
+  }
+  return {
+    week_start: bounds.start, week_end_exclusive: bounds.end, week_offset: weekOffset,
+    courses_started: started, courses_completed: completed,
+    courses_followed: Object.keys(followed).length, subjects_studied: Object.keys(subjects).filter(Boolean).sort(),
+    quiz_sessions: sessions, questions_answered: answered, correct_answers: correct,
+    accuracy_pct: answered ? Math.round(correct * 100 / answered) : null,
+    quiz_time_seconds: quizSeconds, quiz_time_scope: 'Durée des quiz enregistrés; le temps de lecture des cours n’est pas mesuré.',
+    incomplete_quiz_sessions: incompleteSessions,
+    notions_mastered: Object.keys(mastered).sort(), questions_to_review: review.slice(0, 8),
+    weekly_quiz_available: weeklyQuizIds.length > 0, weekly_quiz_question_count: weeklyQuizIds.length,
+    weekly_quiz_course_count: groups.length, weekly_quiz_difficulty: targetDifficulty, weekly_quiz_question_ids: weeklyQuizIds,
+    historical_course_tracking_available: activityRowsAvailable
+  };
+}
+
+function getWeeklyLearningReview(params) {
+  try {
+    params = params || {};
+    var auth = _courseSession(params);
+    if (!auth) return err('Connecte-toi pour consulter ton bilan hebdomadaire.', 'AUTH');
+    var offset = clampInt(params.week_offset, 0, 52);
+    var report = _courseWeeklyReviewData(auth.user, offset);
+    var previous = _courseWeeklyReviewData(auth.user, offset + 1);
+    report.previous_accuracy_pct = previous.accuracy_pct;
+    report.accuracy_change_pp = report.accuracy_pct !== null && previous.accuracy_pct !== null ? report.accuracy_pct - previous.accuracy_pct : null;
+    report.comparison_message = report.accuracy_change_pp === null ? 'Comparaison indisponible : il faut des réponses enregistrées pendant cette semaine et la précédente.' :
+      (report.accuracy_change_pp > 0 ? 'Ton taux de réussite progresse de ' : report.accuracy_change_pp < 0 ? 'Ton taux de réussite baisse de ' : 'Ton taux de réussite est stable à ') + Math.abs(report.accuracy_change_pp) + (report.accuracy_change_pp === 0 ? ' %.' : ' point(s) par rapport à la semaine précédente.');
+    report.data_message = report.quiz_sessions || report.courses_followed ? '' : 'Aucune activité enregistrée pour cette semaine.';
+    if (report.incomplete_quiz_sessions) report.data_message = (report.data_message ? report.data_message + ' ' : '') + report.incomplete_quiz_sessions + ' résultat(s) de quiz ne contiennent pas un détail de réponses exploitable; les totaux peuvent être incomplets.';
+    if (offset > 0 && !report.historical_course_tracking_available) report.data_message = (report.data_message ? report.data_message + ' ' : '') + 'Le suivi journalier des consultations de cours vient d’être activé; cette période historique ne permet pas de reconstruire toutes les lectures.';
+    delete report.weekly_quiz_question_ids;
+    return ok({ review: report });
+  } catch (e) {
+    Logger.log('[COURSES] getWeeklyLearningReview: ' + e.message);
+    return err('Impossible de calculer le bilan hebdomadaire.', 'WEEKLY_REVIEW');
+  }
+}
+
+function getWeeklyReviewQuiz(params) {
+  try {
+    params = params || {};
+    var auth = _courseSession(params);
+    if (!auth) return err('Connecte-toi pour démarrer le quiz hebdomadaire.', 'AUTH');
+    var offset = clampInt(params.week_offset, 0, 52);
+    var report = _courseWeeklyReviewData(auth.user, offset);
+    if (!report.weekly_quiz_question_ids.length) return err('Aucun quiz de cours suivi n’est disponible pour cette semaine.', 'WEEKLY_QUIZ_EMPTY');
+    return ok({ question_ids: report.weekly_quiz_question_ids, count: report.weekly_quiz_question_ids.length,
+      courses: report.weekly_quiz_course_count, week_start: report.week_start, week_end_exclusive: report.week_end_exclusive });
+  } catch (e) {
+    Logger.log('[COURSES] getWeeklyReviewQuiz: ' + e.message);
+    return err('Impossible de préparer le quiz hebdomadaire.', 'WEEKLY_QUIZ');
+  }
+}
+
 function adminSetCourseStatus(adminToken, courseId, newStatus) {
   if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
   try {
@@ -696,4 +907,3 @@ function adminSetCourseStatus(adminToken, courseId, newStatus) {
     return err('Impossible de modifier le statut du cours.', 'COURSE_STATUS');
   }
 }
-
