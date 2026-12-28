@@ -59,7 +59,9 @@ function buildContext() {
     VALID_SERIES: ['SVT', 'SMP', 'SES'],
     VALID_MATIERES: ['Maths', 'Chimie', 'Physique', 'SVT', 'Philo', 'Économie', 'Sc. Sociales', 'toutes'],
     VALID_USER_NIVEAUX: ['debutant', 'intermediaire', 'avance', 'expert'],
-    SHEETS: { ERREURS: 'Erreurs' }, CFG: { E: { user_id: 0, matiere: 2, date: 3 } },
+    SHEETS: { ERREURS: 'Erreurs', SCORES: 'Scores' }, CFG: {
+      E: { user_id: 0, matiere: 2, date: 3 }, S: { user_id: 0, score: 1, matiere: 2, date: 3, details: 4, temps_s: 5 }
+    },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'SHA-256' }, Charset: { UTF_8: 'UTF-8' },
       computeDigest(_algorithm, value) { return Array.from(String(value)).slice(0, 32).map(c => c.charCodeAt(0) & 255); },
@@ -86,7 +88,7 @@ function buildContext() {
     addQuestion(q, token) {
       if (token !== 'admin-token') return { success: false };
       const id = 'aiq' + String(++generatedQuestionId).padStart(3, '0');
-      questionBank.push({ id, matiere: q.matiere, question: q.question,
+      questionBank.push({ id, matiere: q.matiere, niveau: q.niveau, question: q.question,
         c: [q.choix1, q.choix2, q.choix3, q.choix4], rep: Number(q.bonne_reponse) - 1 });
       return { success: true, id };
     },
@@ -146,6 +148,8 @@ function testCourseLifecycle() {
   assert.equal(progress.status, 'completed');
   assert.equal(progress.progress_pct, 100);
   assert.equal(c.saveCourseProgress({ token: 'user-token', course_id: saved.course_id, completed: false }).status, 'completed', 'une fin validée ne peut pas être rétrogradée');
+  assert.equal(c.SS().getSheetByName('CourseProgressDaily').rows.length, 2, 'une seule activité journalière est conservée pour un cours');
+  assert.equal(c.SS().getSheetByName('CourseProgressDaily').rows[1][5], 'completed');
   assert.equal(c.adminSetCourseStatus('bad-token', saved.course_id, 'ARCHIVED').success, false);
   assert.equal(c.getCourseDetail({ token: 'bad-token', course_id: saved.course_id }).success, false);
 }
@@ -275,6 +279,7 @@ function testAiCourseGenerationCreatesReviewDraft() {
   assert.equal(imported.success, true);
   assert.equal(imported.added_count, 5);
   assert.equal(imported.question_ids.length, 5);
+  assert.equal(c.readQuestionsAll().find(q => q.id === imported.question_ids[0]).niveau, 'moyen', 'le niveau du cours est transposé vers le niveau QCM correspondant');
   assert.equal(c.adminListCourses('admin-token', { statut: 'DRAFT' }).courses[0].quiz_question_ids.split(',').length, 5);
   const importedAgain = c.adminImportCourseQuiz('admin-token', input.request_id);
   assert.equal(importedAgain.success, true);
@@ -300,10 +305,45 @@ function testAiCourseGenerationCreatesReviewDraft() {
   assert.equal(c.adminListCourseGenerations('bad-token').success, false, 'historique IA réservé à l’administration');
 }
 
+function testWeeklyLearningReviewUsesSavedActivity() {
+  const c = buildContext();
+  c.ensureCourseSheets();
+  const course = c.adminSaveCourse('admin-token', {
+    serie: 'SVT', matiere: 'SVT', chapitre: 'Cellule', titre: 'Quiz de la cellule',
+    objectifs: 'Identifier les éléments de la cellule.', contenu: 'Leçon vérifiée.', resume: 'Résumé.', quiz_question_ids: 'q1,q2'
+  });
+  assert.equal(course.success, true);
+  assert.equal(c.adminSetCourseStatus('admin-token', course.course_id, 'PUBLISHED').success, true);
+  assert.equal(c.saveCourseProgress({ token: 'user-token', course_id: course.course_id, completed: true }).success, true);
+  const scores = c.SS().insertSheet('Scores');
+  scores.appendRow(['user_id','score','matiere','date','details','temps_s']);
+  scores.appendRow(['user-1',20,'SVT','2026-12-29 10:00:00',JSON.stringify([{ qId:'q1', isOk:true },{ qId:'q2', isOk:false }]),120]);
+  scores.appendRow(['user-1',40,'SVT','2026-12-30 10:00:00',JSON.stringify([{ qId:'q1', isOk:true },{ qId:'q2', isOk:true }]),180]);
+  scores.appendRow(['user-1',0,'SVT','2026-12-23 10:00:00',JSON.stringify([{ qId:'q1', isOk:false },{ qId:'q2', isOk:false }]),60]);
+  const review = c.getWeeklyLearningReview({ token: 'user-token', week_offset: 0 });
+  assert.equal(review.success, true);
+  assert.equal(review.review.courses_started, 1);
+  assert.equal(review.review.courses_completed, 1);
+  assert.equal(review.review.quiz_sessions, 2);
+  assert.equal(review.review.questions_answered, 4);
+  assert.equal(review.review.correct_answers, 3);
+  assert.equal(review.review.accuracy_pct, 75);
+  assert.equal(review.review.weekly_quiz_difficulty, 'moyen');
+  assert.equal(review.review.quiz_time_seconds, 300);
+  assert.equal(review.review.accuracy_change_pp, 75);
+  assert.deepEqual(Array.from(review.review.notions_mastered), ['SVT · Cellule']);
+  assert.equal(review.review.questions_to_review[0].question_id, 'q2');
+  const quiz = c.getWeeklyReviewQuiz({ token: 'user-token', week_offset: 0 });
+  assert.equal(quiz.success, true);
+  assert.deepEqual(Array.from(quiz.question_ids), ['q1','q2']);
+  assert.equal(c.getWeeklyLearningReview({ token: 'bad-token' }).success, false);
+  assert.equal(c.getWeeklyReviewQuiz({ token: 'bad-token' }).success, false);
+}
+
 testCourseLifecycle();
 testAdditiveCourseSchemaMigration();
 testDailyCoursePrioritizesWeakSubject();
 testDailyCourseResumesAndFollowsOrderedPath();
 testAiCourseGenerationCreatesReviewDraft();
+testWeeklyLearningReviewUsesSavedActivity();
 console.log('✅ CourseLibrary : création, publication, recommandation, langue, bibliothèque, progression et autorisations.');
-
