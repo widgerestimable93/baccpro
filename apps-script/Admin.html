@@ -298,6 +298,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <button class="nav-item" onclick="switchSection('reports',this)"><span>⚠️</span> Signalements <span class="nav-badge" id="reports-badge" style="display:none">0</span></button>
 
     <button class="nav-item" onclick="switchSection('videos',this)"><span>🎬</span> Vidéothèque</button>
+    <button class="nav-item" onclick="switchSection('courses',this)"><span>📚</span> Cours du jour</button>
 
     <div class="nav-section">Données</div>
     <button class="nav-item" onclick="switchSection('questions',this)"><span>📝</span> Questions</button>
@@ -419,6 +420,49 @@ tr:hover td{background:rgba(255,255,255,.02)}
       </div>
 
       <!-- ════ QUESTIONS ════ -->
+
+      <!-- ════ COURS DU JOUR ════ -->
+      <div class="section" id="section-courses">
+        <div class="card">
+          <div class="card-title"><span class="ct-icon">📚</span> Bibliothèque de cours</div>
+          <p style="color:var(--g400);font-size:.86rem;line-height:1.6">Les cours sont enregistrés comme brouillons. Leur publication les rend visibles uniquement aux élèves de la série sélectionnée.</p>
+          <input type="hidden" id="course-edit-id">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="course-serie">Série</label><select class="form-select" id="course-serie"><option value="SVT">SVT</option><option value="SMP">SMP</option><option value="SES">SES</option><option value="ALL">Toutes</option></select></div>
+            <div class="form-group"><label class="form-label" for="course-matiere">Matière</label><select class="form-select" id="course-matiere"><option>Maths</option><option>Chimie</option><option>Physique</option><option>SVT</option><option>Philo</option><option>Économie</option><option>Sc. Sociales</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="course-chapitre">Chapitre</label><input class="form-input" id="course-chapitre" maxlength="160"></div>
+            <div class="form-group"><label class="form-label" for="course-titre">Titre</label><input class="form-input" id="course-titre" maxlength="160"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="course-duree">Durée estimée (minutes)</label><input class="form-input" id="course-duree" type="number" min="1" max="240" value="10"></div>
+            <div class="form-group"><label class="form-label" for="course-niveau">Niveau</label><select class="form-select" id="course-niveau"><option value="debutant">Débutant</option><option value="intermediaire">Intermédiaire</option><option value="avance">Avancé</option><option value="expert">Expert</option></select></div>
+          </div>
+          <div class="form-group"><label class="form-label" for="course-introduction">Introduction</label><textarea class="form-input" id="course-introduction" rows="3" maxlength="1600"></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-objectifs">Objectifs</label><textarea class="form-input" id="course-objectifs" rows="3" maxlength="3000" required></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-prerequis">Prérequis</label><textarea class="form-input" id="course-prerequis" rows="2" maxlength="1600"></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-contenu">Contenu du cours (texte simple)</label><textarea class="form-input" id="course-contenu" rows="10" maxlength="30000" required></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-contenu-ht">Contenu créole (facultatif)</label><textarea class="form-input" id="course-contenu-ht" rows="6" maxlength="30000"></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-resume">Résumé</label><textarea class="form-input" id="course-resume" rows="3" maxlength="4000" required></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-points">Points clés (un par ligne)</label><textarea class="form-input" id="course-points" rows="4" maxlength="3000"></textarea></div>
+          <div class="form-group"><label class="form-label" for="course-ordre">Ordre (facultatif)</label><input class="form-input" id="course-ordre" type="number" min="0" value="0"></div>
+          <div id="course-form-message" style="font-size:.84rem;margin:8px 0"></div>
+          <div style="display:flex;gap:9px;flex-wrap:wrap">
+            <button class="btn btn-primary" type="button" onclick="saveAdminCourse()">Enregistrer le brouillon</button>
+            <button class="btn btn-outline" type="button" onclick="resetAdminCourseForm()">Nouveau cours</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-title"><span class="ct-icon">🗂️</span> Cours enregistrés</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+            <select class="form-select" id="course-status-filter" onchange="loadAdminCourses()" style="max-width:190px"><option value="">Tous les statuts</option><option value="DRAFT">Brouillons</option><option value="PUBLISHED">Publiés</option><option value="ARCHIVED">Archivés</option></select>
+            <button class="btn btn-outline" type="button" onclick="loadAdminCourses()">Actualiser</button>
+          </div>
+          <div id="admin-course-list" style="display:grid;gap:10px"></div>
+        </div>
+      </div>
+
       <div class="section" id="section-questions">
         <div class="filters-bar">
           <input class="form-input" id="q-search" placeholder="🔍 Rechercher..." oninput="debounceQSearch()">
@@ -997,7 +1041,7 @@ function doLogout(){
 // ════════════════════════════════════════════════════
 const sectionTitles = {
   dashboard:'📊 Tableau de bord', videos:'🎬 Vidéothèque', analytics:'📈 Analytics avancé',
-  reports:'⚠️ Signalements', questions:'📝 Questions',
+  reports:'⚠️ Signalements', courses:'📚 Cours du jour', questions:'📝 Questions',
   users:'👥 Utilisateurs', scores:'🏆 Scores',
   'add-question':'➕ Ajouter une question', import:'📦 Import JSON',
   security:'🔒 Sécurité & Outils',
@@ -1015,6 +1059,7 @@ function switchSection(id, btn){
   document.getElementById('topbar-title').textContent = sectionTitles[id]||id;
   if(!State.adminToken) return; // garde : pas de token, pas d'appel GAS
   if(id==='videos')     loadAdminVideos();
+  if(id==='courses')    loadAdminCourses();
   if(id==='payments')   loadAdminPayments();
   if(id==='questions')  loadQuestions(1);
   if(id==='users')      loadUsers(1);
@@ -3130,6 +3175,65 @@ function saveAdminLearningProfile(userId) {
     );
 }
 </script>
+
+var _adminCourseCache = [];
+function _courseField(id){var el=document.getElementById(id);return el?el.value:'';}
+function _courseSetField(id,value){var el=document.getElementById(id);if(el)el.value=value==null?'':String(value);}
+function resetAdminCourseForm(){
+  ['course-edit-id','course-chapitre','course-titre','course-introduction','course-objectifs','course-prerequis','course-contenu','course-contenu-ht','course-resume','course-points'].forEach(function(id){_courseSetField(id,'');});
+  _courseSetField('course-serie','SVT');_courseSetField('course-matiere','SVT');_courseSetField('course-duree','10');_courseSetField('course-niveau','debutant');_courseSetField('course-ordre','0');
+  _courseSetField('course-form-message','Nouveau cours prêt.');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--g400)';
+}
+function _renderAdminCourses(items){
+  var root=document.getElementById('admin-course-list');if(!root)return;root.replaceChildren();
+  if(!items||!items.length){var empty=document.createElement('div');empty.textContent='Aucun cours pour ce filtre.';empty.style.color='var(--g400)';root.appendChild(empty);return;}
+  items.forEach(function(course){
+    var card=document.createElement('div');card.style.cssText='padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--card)';
+    var top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap';
+    var title=document.createElement('div'),strong=document.createElement('strong'),meta=document.createElement('div');strong.textContent=course.titre||'(sans titre)';meta.textContent=(course.serie||'')+' · '+(course.matiere||'')+' · '+(course.chapitre||'')+' · '+(course.statut||'');meta.style.cssText='font-size:.78rem;color:var(--g400);margin-top:5px';title.appendChild(strong);title.appendChild(meta);top.appendChild(title);
+    var actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    var edit=document.createElement('button');edit.type='button';edit.className='btn btn-outline';edit.textContent='Modifier';edit.addEventListener('click',function(){editAdminCourse(course.course_id);});actions.appendChild(edit);
+    if(course.statut==='DRAFT'){var pub=document.createElement('button');pub.type='button';pub.className='btn btn-primary';pub.textContent='Publier';pub.addEventListener('click',function(){setAdminCourseStatus(course.course_id,'PUBLISHED');});actions.appendChild(pub);}
+    if(course.statut==='PUBLISHED'){var arch=document.createElement('button');arch.type='button';arch.className='btn btn-outline';arch.textContent='Archiver';arch.addEventListener('click',function(){setAdminCourseStatus(course.course_id,'ARCHIVED');});actions.appendChild(arch);}
+    if(course.statut==='ARCHIVED'){var restore=document.createElement('button');restore.type='button';restore.className='btn btn-outline';restore.textContent='Remettre en brouillon';restore.addEventListener('click',function(){setAdminCourseStatus(course.course_id,'DRAFT');});actions.appendChild(restore);}
+    top.appendChild(actions);card.appendChild(top);root.appendChild(card);
+  });
+}
+function loadAdminCourses(){
+  var root=document.getElementById('admin-course-list');if(root)root.textContent='Chargement…';
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){if(root)root.textContent=(res&&res.message)||'Erreur de chargement.';return;}
+    _adminCourseCache=res.courses||[];_renderAdminCourses(_adminCourseCache);
+  }).withFailureHandler(function(){if(root)root.textContent='Serveur indisponible.';})
+    .adminListCourses(State.adminToken,{statut:_courseField('course-status-filter')});
+}
+function editAdminCourse(id){
+  var course=_adminCourseCache.filter(function(item){return item.course_id===id;})[0];if(!course)return;
+  _courseSetField('course-edit-id',course.course_id);_courseSetField('course-serie',course.serie);_courseSetField('course-matiere',course.matiere);
+  _courseSetField('course-chapitre',course.chapitre);_courseSetField('course-titre',course.titre);_courseSetField('course-duree',course.duree_minutes);_courseSetField('course-niveau',course.niveau);
+  _courseSetField('course-introduction',course.introduction);_courseSetField('course-objectifs',course.objectifs);_courseSetField('course-prerequis',course.prerequis);
+  _courseSetField('course-contenu',course.contenu);_courseSetField('course-contenu-ht',course.contenu_fr_ht);_courseSetField('course-resume',course.resume);_courseSetField('course-points',course.points_cles);_courseSetField('course-ordre',course.ordre);
+  _courseSetField('course-form-message','Modification de '+course.course_id+' ('+course.statut+').');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--g400)';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function saveAdminCourse(){
+  var data={course_id:_courseField('course-edit-id'),serie:_courseField('course-serie'),matiere:_courseField('course-matiere'),chapitre:_courseField('course-chapitre'),titre:_courseField('course-titre'),duree_minutes:_courseField('course-duree'),niveau:_courseField('course-niveau'),introduction:_courseField('course-introduction'),objectifs:_courseField('course-objectifs'),prerequis:_courseField('course-prerequis'),contenu:_courseField('course-contenu'),contenu_fr_ht:_courseField('course-contenu-ht'),resume:_courseField('course-resume'),points_cles:_courseField('course-points'),ordre:_courseField('course-ordre')};
+  if(!data.titre.trim()||!data.chapitre.trim()||!data.objectifs.trim()||!data.contenu.trim()||!data.resume.trim()){_courseSetField('course-form-message','Titre, chapitre, objectifs, contenu et résumé sont requis.');var invalid=document.getElementById('course-form-message');if(invalid)invalid.style.color='var(--err)';return;}
+  _courseSetField('course-form-message','Enregistrement…');
+  google.script.run.withSuccessHandler(function(res){
+    var msg=document.getElementById('course-form-message');if(!res||!res.success){_courseSetField('course-form-message',(res&&res.message)||'Erreur.');if(msg)msg.style.color='var(--err)';return;}
+    _courseSetField('course-edit-id',res.course_id);_courseSetField('course-form-message',res.message||'Enregistré.');if(msg)msg.style.color='var(--ok)';
+    loadAdminCourses();
+  }).withFailureHandler(function(){_courseSetField('course-form-message','Erreur de connexion. Réessaie.');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--err)';})
+    .adminSaveCourse(State.adminToken,data);
+}
+function setAdminCourseStatus(id,status){
+  google.script.run.withSuccessHandler(function(res){if(!res||!res.success){showToast((res&&res.message)||'Erreur de statut.','error');return;}showToast(res.message||'Statut mis à jour.','success');loadAdminCourses();})
+    .withFailureHandler(function(){showToast('Serveur indisponible.','error');})
+    .adminSetCourseStatus(State.adminToken,id,status);
+}
+</script>
+
 </body>
 </html>
 
