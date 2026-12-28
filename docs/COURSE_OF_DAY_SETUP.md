@@ -9,7 +9,7 @@
 
 ## Installation des feuilles
 
-Dans le projet Apps Script, ajouter le fichier `CourseLibrary.gs`, puis lancer une seule fois `ensureCourseSheets` depuis l’éditeur. Cette fonction crée les feuilles `Courses`, `CourseProgress`, `CourseRecommendations` et `CourseGenerations` avec leurs en-têtes, et peut être relancée sans effacer les lignes existantes.
+Dans le projet Apps Script, ajouter le fichier `CourseLibrary.gs`, puis lancer une seule fois `ensureCourseSheets` depuis l’éditeur. Cette fonction crée les feuilles `Courses`, `CourseProgress`, `CourseProgressDaily`, `CourseRecommendations` et `CourseGenerations` avec leurs en-têtes, et peut être relancée sans effacer les lignes existantes.
 
 ## Raccord JSONP requis
 
@@ -21,9 +21,11 @@ Dans `Code.gs`, dans l’objet `API_WHITELIST`, ajouter les entrées suivantes a
   getCourseDetail: getCourseDetail,
   saveCourseProgress: saveCourseProgress,
   getCourseQuiz: getCourseQuiz,
+  getWeeklyLearningReview: getWeeklyLearningReview,
+  getWeeklyReviewQuiz: getWeeklyReviewQuiz,
 ```
 
-Les fonctions `adminListCourses`, `adminSaveCourse`, `adminSetCourseStatus`, `adminGenerateCourse`, `adminListCourseGenerations` et `adminGetCourseGeneration` et `adminImportCourseQuiz` sont appelées par `google.script.run` depuis la page Admin et ne passent pas par le pont JSONP.
+Les fonctions `adminListCourses`, `adminSaveCourse`, `adminSetCourseStatus`, `adminGenerateCourse`, `adminListCourseGenerations`, `adminGetCourseGeneration` et `adminImportCourseQuiz` sont appelées par `google.script.run` depuis la page Admin et ne passent pas par le pont JSONP.
 
 ## Génération de cours par IA
 
@@ -51,6 +53,12 @@ if (Array.isArray(params.questionIds) && params.questionIds.length) {
 ```
 
 Le formulaire admin accepte une liste d’IDs séparés par virgule. À l’enregistrement, chaque question doit exister et appartenir à la matière du cours; un quiz est limité à 30 questions.
+
+## Bilan hebdomadaire
+
+La feuille `CourseProgressDaily` conserve une ligne par utilisateur, cours et date locale. Les fonctions `getWeeklyLearningReview` et `getWeeklyReviewQuiz` calculent le bilan et préparent un quiz à partir des cours consultés sur la semaine sélectionnée. Le quiz sélectionne jusqu’à dix questions liées et ajuste le niveau conseillé avec les résultats de la semaine. Le démarrage repasse par `getQuestions` et son quota QCM habituel.
+
+Pour que les réponses et l’exactitude soient calculées correctement, `submitQuiz` doit conserver le détail complet des réponses dans la feuille `Scores` (jusqu’à 30 réponses), sans tronquer le JSON à 500 caractères. Les anciennes lignes tronquées restent signalées comme incomplètes. Le temps de lecture n’est pas mesuré; le bilan affiche seulement la durée des quiz sauvegardés. Les semaines antérieures à la création de `CourseProgressDaily` ne peuvent pas reconstruire toutes les consultations.
 
 ## Premier contenu
 
