@@ -19,7 +19,7 @@ Le module de cours s’appuie sur le Google Apps Script et le Google Sheet déj�
 - La génération de cours réutilise `ANTHROPIC_API_KEY` depuis les Propriétés du script. La clé ne doit jamais être copiée dans l’interface, GitHub ou un message.
 - La génération envoie à Anthropic le texte de support fourni par l’administrateur; elle peut entraîner des frais selon le compte et l’usage. Ne pas y coller de données personnelles, confidentielles ou protégées sans autorisation.
 - Chaque admin a une limite de trois demandes par période de 24 heures. Les résultats sont créés comme brouillons et ne sont jamais publiés automatiquement.
-- Les quiz IA ne sont que des suggestions à relire. Leur import dans la banque QCM et leur association au cours restent manuels. Le test local simule la réponse Claude; un appel réel et la facturation n’ont pas été vérifiés.
+- Les quiz IA restent des suggestions jusqu’à l’action explicite « Ajouter les questions vérifiées à la banque QCM ». Cette action ajoute les questions à la banque partagée, lie leurs IDs au cours et refuse les doublons conflictuels. Le test local simule Claude; un appel réel et la facturation n’ont pas été vérifiés.
 
 ## Mise à jour du PWA
 
