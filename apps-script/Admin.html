@@ -451,7 +451,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
           <div class="form-group"><label class="form-label" for="course-source-reference">Référence du support vérifié</label><input class="form-input" id="course-source-reference" maxlength="800" placeholder="Programme, manuel ou document fourni par l’enseignant"><small style="display:block;color:var(--text2);margin-top:4px">Cette référence est conservée avec le brouillon. Ne saisis pas de secret dans ce champ.</small></div>
           <div class="form-group"><label class="form-label" for="course-source-text">Extrait de programme ou support pédagogique</label><textarea class="form-input" id="course-source-text" rows="8" maxlength="10000" placeholder="Colle ici un extrait vérifié. La génération n’utilise que ce texte pour les faits de programme."></textarea><small style="display:block;color:var(--text2);margin-top:5px">Le texte est envoyé à l’API Claude pour générer le brouillon et peut entraîner des frais selon ton compte Anthropic. Ne colle pas de données personnelles ou confidentielles; limite : 3 générations par admin en 24 h.</small></div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><button class="btn btn-outline" id="course-ai-generate" type="button" onclick="generateAdminCourse()">✨ Générer un brouillon + quiz avec Claude</button><span id="course-ai-status" role="status" style="font-size:.84rem"></span></div>
-          <details style="margin:8px 0"><summary>Questions suggérées par l’IA — à vérifier</summary><pre id="course-ai-quiz-preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:var(--bg2);padding:10px;border-radius:8px">Aucune génération pour le moment.</pre><small>Les suggestions ne sont pas ajoutées à la banque QCM. Vérifie-les, crée ou sélectionne les questions dans la banque, puis renseigne leurs IDs dans « Questions QCM liées ».</small></details>
+          <details style="margin:8px 0"><summary>Questions suggérées par l’IA — à vérifier</summary><pre id="course-ai-quiz-preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:var(--bg2);padding:10px;border-radius:8px">Aucune génération pour le moment.</pre><small>Relis chaque question et sa réponse. Après confirmation, l’import les ajoute à la banque QCM partagée et lie leurs IDs au cours.</small><div style="margin-top:9px"><button class="btn btn-outline" id="course-ai-import" type="button" onclick="importAdminCourseQuiz()" disabled>Ajouter les questions vérifiées à la banque QCM</button></div></details>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0">
             <label class="form-label" for="course-generation-history">Historique des brouillons IA</label>
             <select class="form-select" id="course-generation-history" onchange="loadAdminCourseGeneration(this.value)" style="max-width:360px"><option value="">Choisir une génération</option></select>
@@ -3237,9 +3237,9 @@ function saveAdminCourse(){
   }).withFailureHandler(function(){_courseSetField('course-form-message','Erreur de connexion. Réessaie.');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--err)';})
     .adminSaveCourse(State.adminToken,data);
 }
-function loadAdminCourseGenerations(){
+function loadAdminCourseGenerations(selectRequestId){
   var select=document.getElementById('course-generation-history');if(!select)return;
-  var selected=select.value;
+  var selected=selectRequestId||select.value;
   google.script.run.withSuccessHandler(function(res){
     select.replaceChildren();var first=document.createElement('option');first.value='';first.textContent='Choisir une génération';select.appendChild(first);
     if(!res||!res.success)return;
@@ -3260,7 +3260,8 @@ function loadAdminCourseGeneration(requestId){
       _courseSetField('course-source-reference',c.source_references||'');_courseSetField('course-quiz-ids',c.quiz_question_ids||'');
     }
     var preview=document.getElementById('course-ai-quiz-preview');if(preview)preview.textContent=JSON.stringify(res.quiz_suggestions||[],null,2);
-    var status=document.getElementById('course-ai-status');if(status)status.textContent='Brouillon IA rechargé. Vérifie les questions avant de les intégrer à la banque.';
+    var importButton=document.getElementById('course-ai-import');if(importButton){importButton.disabled=!res.quiz_suggestions||res.quiz_suggestions.length!==5;importButton.textContent=res.status==='QUIZ_LINKED'?'Questions déjà liées au cours':'Ajouter les questions vérifiées à la banque QCM';}
+    var status=document.getElementById('course-ai-status');if(status)status.textContent=res.status==='QUIZ_LINKED'?'Quiz importé et lié au brouillon.':'Brouillon IA rechargé. Vérifie les cinq questions avant import.';
     window.scrollTo({top:0,behavior:'smooth'});
   }).withFailureHandler(function(){showToast('Impossible de charger ce brouillon IA.','error');})
     .adminGetCourseGeneration(State.adminToken,requestId);
@@ -3281,11 +3282,26 @@ function generateAdminCourse(){
     var c=res.course||{};
     ['serie','matiere','chapitre','titre','introduction','objectifs','prerequis','contenu','contenu_fr_ht','resume','points_cles','duree_minutes','niveau','ordre','source_references'].forEach(function(k){_courseSetField('course-'+({'contenu_fr_ht':'contenu-ht','points_cles':'points','duree_minutes':'duree','source_references':'source-reference'}[k]||k),c[k]||'');});
     var preview=document.getElementById('course-ai-quiz-preview');if(preview)preview.textContent=JSON.stringify(res.quiz_suggestions||[],null,2);
-    if(status)status.textContent='Brouillon créé. Relis le cours et les questions; rien n’est publié automatiquement.';
-    loadAdminCourses();loadAdminCourseGenerations();
+    if(status)status.textContent='Brouillon créé. Relis les cinq questions; rien n’est publié automatiquement.';
+    var importButton=document.getElementById('course-ai-import');if(importButton)importButton.disabled=!(res.quiz_suggestions&&res.quiz_suggestions.length===5);
+    loadAdminCourses();loadAdminCourseGenerations(data.request_id);
   }).withFailureHandler(function(){
     if(button)button.disabled=false;if(status)status.textContent='Connexion au serveur impossible. Réessaie.';
   }).adminGenerateCourse(State.adminToken,data);
+}
+function importAdminCourseQuiz(){
+  var requestId=_courseField('course-generation-history'),button=document.getElementById('course-ai-import'),status=document.getElementById('course-ai-status');
+  if(!requestId){if(status)status.textContent='Sélectionne un brouillon dans l’historique avant l’import.';return;}
+  if(!confirm('Après relecture, ajouter ces questions à la banque QCM partagée et les lier au cours? Elles pourront être proposées dans les quiz.'))return;
+  if(button)button.disabled=true;if(status)status.textContent='Vérification et import du quiz…';
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){if(status)status.textContent=(res&&res.message)||'Import du quiz impossible.';if(button)button.disabled=false;return;}
+    _courseSetField('course-quiz-ids',(res.question_ids||[]).join(','));
+    if(status)status.textContent=res.message+' ('+res.added_count+' ajoutée(s), '+res.reused_count+' réutilisée(s)).';
+    if(button){button.disabled=true;button.textContent='Questions déjà liées au cours';}
+    loadAdminCourses();loadAdminCourseGenerations(requestId);
+  }).withFailureHandler(function(){if(status)status.textContent='Connexion au serveur impossible; vérifie la banque QCM avant de relancer.';if(button)button.disabled=false;})
+    .adminImportCourseQuiz(State.adminToken,requestId);
 }
 function setAdminCourseStatus(id,status){
   google.script.run.withSuccessHandler(function(res){if(!res||!res.success){showToast((res&&res.message)||'Erreur de statut.','error');return;}showToast(res.message||'Statut mis à jour.','success');loadAdminCourses();})
