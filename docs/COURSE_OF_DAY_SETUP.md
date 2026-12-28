@@ -23,11 +23,11 @@ Dans `Code.gs`, dans l’objet `API_WHITELIST`, ajouter les entrées suivantes a
   getCourseQuiz: getCourseQuiz,
 ```
 
-Les fonctions `adminListCourses`, `adminSaveCourse`, `adminSetCourseStatus`, `adminGenerateCourse`, `adminListCourseGenerations` et `adminGetCourseGeneration` sont appelées par `google.script.run` depuis la page Admin et ne passent pas par le pont JSONP.
+Les fonctions `adminListCourses`, `adminSaveCourse`, `adminSetCourseStatus`, `adminGenerateCourse`, `adminListCourseGenerations` et `adminGetCourseGeneration` et `adminImportCourseQuiz` sont appelées par `google.script.run` depuis la page Admin et ne passent pas par le pont JSONP.
 
 ## Génération de cours par IA
 
-L’admin fournit un support pédagogique vérifié (100 à 10 000 caractères) et sa référence. Le code appelle Anthropic côté serveur avec `ANTHROPIC_API_KEY` provenant des Propriétés du script. Trois demandes par admin sont permises sur 24 h. Le résultat est enregistré comme brouillon uniquement. Les suggestions de quiz sont conservées dans l’historique pour relecture; elles doivent encore être ajoutées et liées manuellement à la banque QCM. Évite d’envoyer des données personnelles ou confidentielles. Les appels Anthropic peuvent entraîner des frais. Le test local utilise une réponse simulée; aucun appel réel n’a été effectué.
+L’admin fournit un support pédagogique vérifié (100 à 10 000 caractères) et sa référence. Le code appelle Anthropic côté serveur avec `ANTHROPIC_API_KEY` provenant des Propriétés du script. Trois demandes par admin sont permises sur 24 h. Le résultat est enregistré comme brouillon uniquement. Les cinq suggestions de quiz sont conservées dans l’historique pour relecture. Après vérification, l’admin peut cliquer « Ajouter les questions vérifiées à la banque QCM » : le serveur les ajoute avec `addQuestion` puis lie leurs IDs au cours. L’import est idempotent, bloque les énoncés en conflit et retire les nouvelles questions si l’association échoue. Évite d’envoyer des données personnelles ou confidentielles. Les appels Anthropic peuvent entraîner des frais. Le test local utilise une réponse simulée; aucun appel réel n’a été effectué.
 
 Le moteur de quiz doit aussi accepter la sélection explicite par identifiants. Dans `getQuestions(params)`, juste après le bloc `questionId` existant et avant les filtres par matière/niveau, ajouter :
 
