@@ -11,6 +11,8 @@ Ce rapport distingue le code préparé et testé localement des fonctions qui de
 - Les leçons peuvent relier jusqu’à 30 questions existantes de la même matière. Le démarrage passe par le moteur QCM existant et respecte son quota.
 - Le moteur de recommandation reprend une leçon inachevée, cible les matières ayant des erreurs récentes et peut proposer l’ordre suivant dans la même série et matière.
 - L’administration permet la rédaction manuelle, l’association de questions et la publication. Les champs de contenu sont rendus comme texte, sans exécuter du HTML.
+- L’administration peut générer avec Claude un brouillon de cours depuis un support pédagogique saisi par l’admin. Le support n’est pas enregistré avec le cours; sa référence l’est. L’historique garde l’état, le cours lié, la taille du support et les suggestions de quiz.
+- La génération reste réservée à un admin, limitée à trois demandes par admin sur 24 heures, et ne publie jamais automatiquement. Les suggestions passent une validation de forme avant d’être proposées à la relecture.
 
 ## Vérifications exécutées
 
@@ -31,7 +33,8 @@ Ces tests utilisent des feuilles et des réponses simulées. Ils ne remplacent p
 
 ## Non implémenté
 
-- Génération de cours par IA avec brouillon, historique, validation de quiz et versionnement.
+- Import guidé des questions IA dans la banque QCM existante, association automatique au brouillon et détection des doublons. Pour l’instant, l’admin doit vérifier puis ajouter/associer les questions manuellement.
+- Versionnement éditorial des cours et audit complet des modifications.
 - Bibliothèque structurée en sous-sections enrichies, schémas et rendu de formules.
 - Récapitulation hebdomadaire et quiz de révision hebdomadaire.
 - Préférences de rappels et notifications programmées personnalisées.
