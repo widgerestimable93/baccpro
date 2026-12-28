@@ -2625,7 +2625,12 @@ App.questions=res.questions; App.quizSessionId=res.quizSessionId||null; App._off
         if(App._tpq&&App._tpq>0) _startQTimer(App._tpq);
       })
       .withFailureHandler(err=>{hideLoader();if(!navigator.onLine||_offlineAllowed()){_startOfflineQuizFromCache();}else{showToast('Erreur : '+((err&&err.message)||'réseau'),'error');}})
-      .getQuestions({matiere:App.quizMatiere,niveau:App.quizNiveau,limit:App.quizQty,token:App.token,mode:mode});
+      ;
+    if(App.courseQuizCourseId&&Array.isArray(App.courseQuestionIds)&&App.courseQuestionIds.length){
+      quizRunner.getCourseQuiz({token:App.token,course_id:App.courseQuizCourseId,requestId:App._quizRequestId});
+    }else{
+      quizRunner.getQuestions({matiere:App.quizMatiere,niveau:App.quizNiveau,limit:App.quizQty,token:App.token,mode:mode,requestId:App._quizRequestId,questionIds:Array.isArray(App.courseQuestionIds)?App.courseQuestionIds:[]});
+    }
   }
 
   // Réinitialiser les bonnes réponses déjà mémorisées avant chaque nouveau quiz
@@ -8789,6 +8794,7 @@ function completeCourse(button){
 function startCourseQuiz(){
   var course=App.currentCourse;if(!course)return;
   App.courseQuestionIds=String(course.quiz_question_ids||'').split(/[\s,;]+/).filter(Boolean);
+  App.courseQuizCourseId=App.courseQuestionIds.length?course.course_id:'';
   App._preserveCourseQuiz=true;
   showPage('quiz-config','normal');
   var subject=course.matiere||'toutes';
@@ -8828,7 +8834,7 @@ window.addEventListener('online',_syncCourseProgressQueue);
   var priorSetupConfigPage=setupConfigPage;
   setupConfigPage=function(mode){
     var preserve=App._preserveCourseQuiz===true;App._preserveCourseQuiz=false;
-    if(!preserve)App.courseQuestionIds=[];
+    if(!preserve){App.courseQuestionIds=[];App.courseQuizCourseId='';}
     return priorSetupConfigPage.apply(this,arguments);
   };
   var priorShowPage=showPage;
