@@ -9,7 +9,7 @@
 
 ## Installation des feuilles
 
-Dans le projet Apps Script, ajouter le fichier `CourseLibrary.gs`, puis lancer une seule fois `ensureCourseSheets` depuis l’éditeur. Cette fonction crée les feuilles `Courses`, `CourseProgress` et `CourseRecommendations` avec leurs en-têtes, et peut être relancée sans effacer les lignes existantes.
+Dans le projet Apps Script, ajouter le fichier `CourseLibrary.gs`, puis lancer une seule fois `ensureCourseSheets` depuis l’éditeur. Cette fonction crée les feuilles `Courses`, `CourseProgress`, `CourseRecommendations` et `CourseGenerations` avec leurs en-têtes, et peut être relancée sans effacer les lignes existantes.
 
 ## Raccord JSONP requis
 
@@ -23,7 +23,11 @@ Dans `Code.gs`, dans l’objet `API_WHITELIST`, ajouter les entrées suivantes a
   getCourseQuiz: getCourseQuiz,
 ```
 
-Les fonctions `adminListCourses`, `adminSaveCourse` et `adminSetCourseStatus` sont appelées par `google.script.run` depuis la page Admin et ne passent pas par le pont JSONP.
+Les fonctions `adminListCourses`, `adminSaveCourse`, `adminSetCourseStatus`, `adminGenerateCourse`, `adminListCourseGenerations` et `adminGetCourseGeneration` sont appelées par `google.script.run` depuis la page Admin et ne passent pas par le pont JSONP.
+
+## Génération de cours par IA
+
+L’admin fournit un support pédagogique vérifié (100 à 10 000 caractères) et sa référence. Le code appelle Anthropic côté serveur avec `ANTHROPIC_API_KEY` provenant des Propriétés du script. Trois demandes par admin sont permises sur 24 h. Le résultat est enregistré comme brouillon uniquement. Les suggestions de quiz sont conservées dans l’historique pour relecture; elles doivent encore être ajoutées et liées manuellement à la banque QCM. Évite d’envoyer des données personnelles ou confidentielles. Les appels Anthropic peuvent entraîner des frais. Le test local utilise une réponse simulée; aucun appel réel n’a été effectué.
 
 Le moteur de quiz doit aussi accepter la sélection explicite par identifiants. Dans `getQuestions(params)`, juste après le bloc `questionId` existant et avant les filtres par matière/niveau, ajouter :
 
