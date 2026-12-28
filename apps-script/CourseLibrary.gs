@@ -481,7 +481,7 @@ function adminGenerateCourse(adminToken, input) {
       throw new Error('La réponse IA ne contient pas tous les champs pédagogiques obligatoires.');
     }
     var quiz = Array.isArray(generated.quiz_suggestions) ? generated.quiz_suggestions.slice(0, 5) : [];
-    if (quiz.length < 3) throw new Error('Le brouillon doit contenir au moins trois questions de quiz à vérifier.');
+    if (quiz.length !== 5) throw new Error('Le brouillon doit contenir exactement cinq questions de quiz à vérifier.');
     quiz = quiz.map(function (q) {
       var choices = Array.isArray(q.choices) ? q.choices.slice(0, 4).map(function (v) { return _courseText(v, 500); }) : [];
       if (choices.length !== 4 || choices.some(function (v) { return !v; })) throw new Error('Une question générée doit proposer exactement quatre réponses.');
@@ -552,6 +552,108 @@ function adminGetCourseGeneration(adminToken, requestId) {
     try { quiz = JSON.parse(clean(row[10]) || '[]'); if (!Array.isArray(quiz)) quiz = []; } catch (e) { quiz = []; }
     return ok({ request_id: id, status: clean(row[3]), course: course, quiz_suggestions: quiz });
   } catch (e) { return err('Impossible de rouvrir ce brouillon IA.', 'COURSE_AI_HISTORY'); }
+}
+
+// Après relecture explicite de l’admin, ajoute les suggestions valides à la
+// banque QCM existante et lie leurs IDs au brouillon. L’opération est idempotente.
+function adminImportCourseQuiz(adminToken, requestId) {
+  if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
+  if (typeof addQuestion !== 'function' || typeof deleteQuestion !== 'function' || typeof readQuestionsAll !== 'function') {
+    return err('La banque QCM existante n’est pas disponible dans ce projet Apps Script.', 'COURSE_QUIZ_CONFIG');
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  var insertedIds = [];
+  try {
+    var id = clean(requestId);
+    if (!id) return err('Identifiant de génération manquant.', 'COURSE_AI_REQUEST');
+    var generationSheet = _courseEnsureSheet('CourseGenerations', COURSE_GENERATION_HEADERS);
+    if (generationSheet.getLastRow() < 2) return err('Génération introuvable.', 'COURSE_AI_NOT_FOUND');
+    var logRows = generationSheet.getRange(2, 1, generationSheet.getLastRow() - 1, COURSE_GENERATION_HEADERS.length).getValues();
+    var logIndex = -1;
+    for (var r = logRows.length - 1; r >= 0; r--) if (clean(logRows[r][0]) === id) { logIndex = r; break; }
+    if (logIndex < 0) return err('Génération introuvable.', 'COURSE_AI_NOT_FOUND');
+    var logRow = logRows[logIndex];
+    var courseId = clean(logRow[4]);
+    var course = _courseReadAll().filter(function (c) { return c.course_id === courseId; })[0];
+    if (!course) return err('Le brouillon lié à cette génération est introuvable.', 'COURSE_NOT_FOUND');
+    if (clean(logRow[3]) === 'QUIZ_LINKED') {
+      return ok({ course_id: courseId, question_ids: clean(course.quiz_question_ids).split(',').filter(Boolean),
+        added_count: 0, reused_count: clean(course.quiz_question_ids).split(',').filter(Boolean).length,
+        message: 'Ces questions sont déjà liées à ce cours.' });
+    }
+    var suggestions = [];
+    try { suggestions = JSON.parse(clean(logRow[10]) || '[]'); } catch (e) { suggestions = []; }
+    if (!Array.isArray(suggestions) || suggestions.length !== 5) return err('Le brouillon ne contient pas cinq suggestions valides.', 'COURSE_AI_QUIZ_INVALID');
+    var existing = readQuestionsAll(), planned = [], questionIds = [], seen = Object.create(null);
+    var currentCourseIds = clean(course.quiz_question_ids).split(/[\s,;]+/).filter(Boolean);
+    var uniqueCurrentIds = [];
+    currentCourseIds.forEach(function (currentId) { if (uniqueCurrentIds.indexOf(currentId) < 0) uniqueCurrentIds.push(currentId); });
+    if (uniqueCurrentIds.length !== currentCourseIds.length) return err('Le brouillon contient déjà des IDs QCM en double. Corrige-les avant import.', 'COURSE_QUIZ_DUPLICATE');
+    function normalizeQuestionText(value) { return clean(value).toLowerCase().replace(/\s+/g, ' ').trim(); }
+    suggestions.forEach(function (q) {
+      var question = _courseText(q.question, 800), explanation = _courseText(q.explanation, 1800);
+      var choices = Array.isArray(q.choices) ? q.choices.map(function (v) { return _courseText(v, 500); }) : [];
+      var correctIndex = parseInt(q.correct_index, 10), signature = normalizeQuestionText(question);
+      if (!question || !explanation || choices.length !== 4 || choices.some(function (v) { return !v; }) ||
+          isNaN(correctIndex) || correctIndex < 0 || correctIndex > 3) {
+        throw new Error('Une suggestion ne passe pas les contrôles de la banque QCM.');
+      }
+      var lowered = choices.map(function (v) { return normalizeQuestionText(v); });
+      if (lowered.some(function (v, i) { return lowered.indexOf(v) !== i; })) throw new Error('Une suggestion contient des choix en double.');
+      if (seen[signature]) throw new Error('Deux suggestions ont le même énoncé; corrige-les avant import.');
+      seen[signature] = true;
+      var matches = existing.filter(function (q0) {
+        return _normMatiere(q0.matiere) === course.matiere && normalizeQuestionText(q0.question) === signature;
+      });
+      if (matches.length) {
+        var old = matches[0], oldChoices = old.c || [];
+        var same = oldChoices.length === 4 && oldChoices.every(function (choice, i) { return normalizeQuestionText(choice) === lowered[i]; }) && Number(old.rep) === correctIndex;
+        if (!same) throw new Error('Une question de même énoncé existe déjà avec des réponses différentes; vérifie-la dans la banque QCM.');
+        questionIds.push(clean(old.id));
+      } else {
+        planned.push({ question: question, choices: choices, correct_index: correctIndex, explanation: explanation, concept: _courseText(q.concept, 200) });
+        questionIds.push(null);
+      }
+    });
+    var additionalCount = questionIds.filter(function (questionId) { return questionId && uniqueCurrentIds.indexOf(questionId) < 0; }).length +
+      questionIds.filter(function (questionId) { return !questionId; }).length;
+    if (uniqueCurrentIds.length + additionalCount > 30) return err('L’import dépasserait la limite de 30 questions liées au cours.', 'COURSE_QUIZ_LIMIT');
+    var planIndex = 0;
+    for (var qi = 0; qi < questionIds.length; qi++) {
+      if (questionIds[qi]) continue;
+      var suggestion = planned[planIndex++];
+      var savedQuestion = addQuestion({
+        matiere: course.matiere, niveau: course.niveau || 'moyen', question: suggestion.question,
+        choix1: suggestion.choices[0], choix2: suggestion.choices[1], choix3: suggestion.choices[2], choix4: suggestion.choices[3],
+        bonne_reponse: suggestion.correct_index + 1, explication: suggestion.explanation
+      }, adminToken);
+      if (!savedQuestion || !savedQuestion.success || !clean(savedQuestion.id)) throw new Error('La banque QCM a refusé une question générée.');
+      insertedIds.push(clean(savedQuestion.id));
+      questionIds[qi] = clean(savedQuestion.id);
+    }
+    var allLinkedIds = uniqueCurrentIds.slice();
+    questionIds.forEach(function (questionId) { if (allLinkedIds.indexOf(questionId) < 0) allLinkedIds.push(questionId); });
+    var updatedCourse = {};
+    COURSE_HEADERS.forEach(function (key) { updatedCourse[key] = course[key]; });
+    updatedCourse.quiz_question_ids = allLinkedIds.join(',');
+    var savedCourse = adminSaveCourse(adminToken, updatedCourse);
+    if (!savedCourse || !savedCourse.success) throw new Error(savedCourse && savedCourse.message || 'Impossible de lier les questions au brouillon.');
+    var rowNumber = logIndex + 2;
+    logRow[3] = 'QUIZ_LINKED';
+    logRow[9] = 'Quiz relu et lié; ' + insertedIds.length + ' question(s) ajoutée(s), ' + (questionIds.length - insertedIds.length) + ' réutilisée(s).';
+    generationSheet.getRange(rowNumber, 1, 1, COURSE_GENERATION_HEADERS.length).setValues([logRow]);
+      return ok({ course_id: courseId, question_ids: allLinkedIds, added_count: insertedIds.length,
+      reused_count: questionIds.length - insertedIds.length, message: 'Quiz ajouté à la banque QCM et lié au cours.' });
+  } catch (e) {
+    var rollbackOk = true;
+    insertedIds.forEach(function (newId) {
+      try { var removed = deleteQuestion(newId, adminToken); if (!removed || !removed.success) rollbackOk = false; }
+      catch (rollbackError) { rollbackOk = false; }
+    });
+    Logger.log('[COURSES] adminImportCourseQuiz: ' + e.message + ' rollback=' + rollbackOk);
+    return err(rollbackOk ? 'Import interrompu; les questions ajoutées pendant cette tentative ont été retirées. ' + e.message : 'Import interrompu et nettoyage incomplet. Vérifie les IDs ajoutés dans la banque QCM avant de relancer.', 'COURSE_QUIZ_IMPORT');
+  } finally { lock.releaseLock(); }
 }
 
 // Associe le quiz à la leçon et réutilise la validation, la limite journalière,
