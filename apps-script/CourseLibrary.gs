@@ -8,7 +8,8 @@ var COURSE_SHEETS = {
   courses: 'Courses',
   progress: 'CourseProgress',
   daily: 'CourseRecommendations',
-  activity: 'CourseProgressDaily'
+  activity: 'CourseProgressDaily',
+  importLog: 'CourseImportLog'
 };
 var COURSE_HEADERS = [
   'course_id','serie','matiere','chapitre','titre','introduction','objectifs',
@@ -21,6 +22,7 @@ var COURSE_PROGRESS_HEADERS = [
 var COURSE_ACTIVITY_HEADERS = ['user_id','course_id','date_locale','last_seen_at','progress_pct','statut'];
 var COURSE_DAILY_HEADERS = ['date_locale','user_id','course_id','created_at','raison'];
 var COURSE_GENERATION_HEADERS = ['request_id','admin_email','created_at','status','course_id','serie','matiere','chapitre','source_length','message','quiz_suggestions_json'];
+var COURSE_IMPORT_LOG_HEADERS = ['created_at','admin_email','source_type','action','course_count','valid_count','warning_count','error_count','summary','details_json'];
 var COURSE_STATUSES = ['DRAFT','PUBLISHED','ARCHIVED'];
 
 function _courseEnsureSheet(name, headers) {
@@ -380,6 +382,154 @@ function adminListCourses(adminToken, filters) {
   } catch (e) { return err('Impossible de charger les cours admin : ' + e.message, 'COURSE_LOAD'); }
 }
 
+
+function _courseAppendAdminLog(adminToken, input) {
+  try {
+    var admin = _requireAdmin(adminToken);
+    if (!admin) return false;
+    input = input || {};
+    var source = clean(input.source_type || input.source || 'FORM').toUpperCase();
+    var action = clean(input.action || 'PREVIEW').toUpperCase();
+    var allowedSources = ['FORM','DOCUMENT','JSON','AI','QUESTION'];
+    var allowedActions = ['PREVIEW','EXTRACTED','PREPARED','CREATED','UPDATED','IMPORTED','PARTIAL','REJECTED','GENERATED'];
+    if (allowedSources.indexOf(source) < 0) source = 'FORM';
+    if (allowedActions.indexOf(action) < 0) action = 'PREVIEW';
+    var details = Array.isArray(input.details) ? input.details.slice(0, 20).map(function (item) {
+      item = item || {};
+      return {
+        title: _courseText(item.title || item.titre, 160),
+        errors: (Array.isArray(item.errors) ? item.errors : []).slice(0, 8).map(function (v) { return _courseText(v, 220); }),
+        warnings: (Array.isArray(item.warnings) ? item.warnings : []).slice(0, 8).map(function (v) { return _courseText(v, 220); })
+      };
+    }) : [];
+    var sh = _courseEnsureSheet(COURSE_SHEETS.importLog, COURSE_IMPORT_LOG_HEADERS);
+    sh.appendRow([
+      new Date().toISOString(), clean(admin.email), source, action,
+      Math.max(0, parseInt(input.course_count, 10) || details.length || 0),
+      Math.max(0, parseInt(input.valid_count, 10) || 0),
+      Math.max(0, parseInt(input.warning_count, 10) || 0),
+      Math.max(0, parseInt(input.error_count, 10) || 0),
+      _courseText(input.summary, 500), JSON.stringify(details).substring(0, 9000)
+    ]);
+    return true;
+  } catch (e) {
+    Logger.log('[COURSES] course import log failed: ' + e.message);
+    return false;
+  }
+}
+
+function adminAppendCourseLog(adminToken, input) {
+  if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
+  input = input || {};
+  if (['EXTRACTED','PREPARED'].indexOf(clean(input.action).toUpperCase()) < 0) {
+    return err('Action de journal invalide.', 'COURSE_LOG_ACTION');
+  }
+  var saved = _courseAppendAdminLog(adminToken, input);
+  return saved ? ok({ message: 'Journal mis à jour.' }) : err('Impossible d’ajouter au journal.', 'COURSE_LOG');
+}
+
+function adminListCourseImportLogs(adminToken, limit) {
+  if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
+  try {
+    var sh = _courseEnsureSheet(COURSE_SHEETS.importLog, COURSE_IMPORT_LOG_HEADERS);
+    var max = Math.max(1, Math.min(50, parseInt(limit, 10) || 30));
+    if (sh.getLastRow() < 2) return ok({ logs: [] });
+    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COURSE_IMPORT_LOG_HEADERS.length).getValues();
+    var logs = rows.slice(-max).reverse().map(function (row) {
+      var details = [];
+      try { details = JSON.parse(clean(row[9])) || []; } catch (e) {}
+      return { created_at: clean(row[0]), admin_email: clean(row[1]), source_type: clean(row[2]),
+        action: clean(row[3]), course_count: Number(row[4]) || 0, valid_count: Number(row[5]) || 0,
+        warning_count: Number(row[6]) || 0, error_count: Number(row[7]) || 0,
+        summary: clean(row[8]), details: Array.isArray(details) ? details : [] };
+    });
+    return ok({ logs: logs });
+  } catch (e) {
+    Logger.log('[COURSES] adminListCourseImportLogs: ' + e.message);
+    return err('Impossible de charger le journal des cours.', 'COURSE_LOG');
+  }
+}
+
+function _courseImportQualityWarnings(source) {
+  source = source || {};
+  var warnings = [], title = _courseText(source.titre, 160).trim();
+  var objectives = _courseText(source.objectifs, 3000).trim();
+  var content = _courseText(source.contenu, 30000).trim();
+  var summary = _courseText(source.resume, 4000).trim();
+  var combined = title + '\\n' + objectives + '\\n' + content + '\\n' + summary;
+  if (title && (title.length < 8 || /^(cours|leçon|chapitre)\\s*\\d*$/i.test(title)) {
+    warnings.push('Titre trop court ou trop général : précise la notion étudiée.');
+  }
+  if (objectives && objectives.length < 40) warnings.push('Objectifs très courts : ajoute des actions observables (expliquer, distinguer, appliquer).');
+  if (content && content.length < 250) warnings.push('Contenu court : vérifie qu’il contient les explications et exemples nécessaires.');
+  if (summary && summary.length < 55) warnings.push('Résumé très court : ajoute les idées à retenir.');
+  if (/(lorem ipsum|TODO|à compléter|a completer|texte provisoire|exemple à remplacer|exemple a remplacer)/i.test(combined)) {
+    warnings.push('Texte provisoire détecté : remplace les marqueurs avant publication.');
+  }
+  if (/(.)\\1{3,}/.test(combined)) warnings.push('Ponctuation ou caractère répété plusieurs fois : relis la formulation.');
+  return warnings;
+}
+
+function adminPreviewCoursesJson(adminToken, jsonText, sourceType) {
+  if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
+  sourceType = clean(sourceType || 'JSON').toUpperCase();
+  try {
+    if (typeof jsonText !== 'string' || !jsonText.trim()) return err('Colle un JSON de cours à vérifier.', 'COURSE_IMPORT_EMPTY');
+    if (jsonText.length > 300000) return err('Le JSON dépasse la limite de 300 ko.', 'COURSE_IMPORT_SIZE');
+    var parsed;
+    try { parsed = JSON.parse(jsonText); } catch (parseError) { return err('JSON invalide : ' + parseError.message, 'COURSE_IMPORT_JSON'); }
+    var incoming = Array.isArray(parsed) ? parsed :
+      (parsed && Array.isArray(parsed.courses) ? parsed.courses :
+      (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.titre ? [parsed] : null));
+    if (!incoming || !incoming.length) return err('Le JSON doit contenir un cours, un tableau ou un champ "courses".', 'COURSE_IMPORT_SHAPE');
+    if (incoming.length > 20) return err('Importe au maximum 20 cours par lot.', 'COURSE_IMPORT_LIMIT');
+    var existing = _courseReadAll(), known = {}, previews = [];
+    function key(serie, matiere, title) { return serie + '|' + matiere + '|' + String(title || '').trim().toLowerCase(); }
+    existing.forEach(function (course) { known[key(clean(course.serie).toUpperCase(), _normMatiere(clean(course.matiere)), course.titre)] = true; });
+    incoming.forEach(function (source, index) {
+      var errors = [], warnings = [];
+      if (!source || typeof source !== 'object' || Array.isArray(source)) {
+        errors.push('Chaque élément doit être un objet de cours.');
+      } else {
+        var serie = clean(source.serie).toUpperCase(), matiere = _normMatiere(clean(source.matiere));
+        if (serie !== 'ALL' && VALID_SERIES.indexOf(serie) < 0) errors.push('Série absente ou invalide.');
+        if (!matiere || VALID_MATIERES.indexOf(matiere) < 0) errors.push('Matière absente ou invalide.');
+        var chapter = _courseText(source.chapitre, 160).trim(), title = _courseText(source.titre, 160).trim();
+        var objectives = _courseText(source.objectifs, 3000).trim(), content = _courseText(source.contenu, 30000).trim();
+        var summary = _courseText(source.resume, 4000).trim();
+        if (!chapter) errors.push('Chapitre manquant.');
+        if (!title) errors.push('Titre manquant.');
+        if (!objectives) errors.push('Objectifs manquants.');
+        if (!content) errors.push('Contenu manquant.');
+        if (!summary) errors.push('Résumé manquant.');
+        var keyValue = key(serie, matiere, title);
+        if (title && known[keyValue]) errors.push('Doublon probable : même série, matière et titre déjà présents.');
+        if (title) known[keyValue] = true;
+        try { _courseNormalizeIllustrations(source.illustrations_json != null ? source.illustrations_json : source.illustrations); }
+        catch (imageError) { errors.push('Illustration invalide : ' + _courseText(imageError.message, 180)); }
+        warnings = _courseImportQualityWarnings(source);
+      }
+      previews.push({ index: index + 1, titre: source && _courseText(source.titre, 160) || '(titre manquant)',
+        serie: source && clean(source.serie), matiere: source && _normMatiere(clean(source.matiere)),
+        valid: errors.length === 0, errors: errors, warnings: warnings });
+    });
+    var validCount = previews.filter(function (item) { return item.valid; }).length;
+    var warningCount = previews.reduce(function (sum, item) { return sum + item.warnings.length; }, 0);
+    var errorCount = previews.reduce(function (sum, item) { return sum + item.errors.length; }, 0);
+    _courseAppendAdminLog(adminToken, { source_type: sourceType, action: errorCount ? 'REJECTED' : 'PREVIEW',
+      course_count: previews.length, valid_count: validCount, warning_count: warningCount, error_count: errorCount,
+      summary: errorCount ? 'Vérification JSON : ' + errorCount + ' erreur(s) à corriger.' : 'Vérification JSON terminée; relire les avertissements avant import.',
+      details: previews });
+    return ok({ courses: previews, can_import: errorCount === 0, valid_count: validCount,
+      warning_count: warningCount, error_count: errorCount,
+      message: errorCount ? errorCount + ' erreur(s) à corriger avant import.' :
+        previews.length + ' cours vérifié(s). ' + warningCount + ' avertissement(s) de formulation.' });
+  } catch (e) {
+    Logger.log('[COURSES] adminPreviewCoursesJson: ' + e.message);
+    return err('Impossible de vérifier ce JSON.', 'COURSE_IMPORT_PREVIEW');
+  }
+}
+
 function adminSaveCourse(adminToken, input) {
   if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
   try {
@@ -429,6 +579,7 @@ function adminSaveCourse(adminToken, input) {
     var row = existing ? all.findIndex(function (c) { return c.course_id === id; }) + 2 : 0;
     if (row) sh.getRange(row, 1, 1, COURSE_HEADERS.length).setValues([values]);
     else sh.appendRow(values);
+    _courseAppendAdminLog(adminToken, { source_type: clean(input.source_type || 'FORM'), action: existing ? 'UPDATED' : 'CREATED', course_count: 1, valid_count: 1, summary: (existing ? 'Cours modifié : ' : 'Cours créé : ') + clean(input.titre), details: [{ titre: clean(input.titre) }] });
     return ok({ course_id: id, statut: status, message: existing ? 'Brouillon enregistré.' : 'Brouillon créé.' });
   } catch (e) {
     Logger.log('[COURSES] adminSaveCourse: ' + e.message);
@@ -442,7 +593,7 @@ function adminSaveCourse(adminToken, input) {
  * Accepte un cours, un tableau, ou { "courses": [...] }.
  * Ignore les identifiants et statuts fournis : chaque ligne est créée comme brouillon.
  */
-function adminImportCoursesJson(adminToken, jsonText) {
+function adminImportCoursesJson(adminToken, jsonText, sourceType) {
   if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
   var lock = LockService.getScriptLock();
   try {
@@ -512,6 +663,7 @@ function adminImportCoursesJson(adminToken, jsonText) {
             ordre: Math.max(0, parseInt(source.ordre, 10) || 0),
             quiz_question_ids: quizIds,
             source_references: _courseText(source.source_references, 800),
+            source_type: clean(sourceType || 'JSON').toUpperCase(),
             illustrations_json: JSON.stringify(illustrations)
           });
         } catch (itemError) {
@@ -643,7 +795,7 @@ function adminGenerateCourse(adminToken, input) {
         explanation: explanation, concept: _courseText(q.concept, 200) };
     });
     var courseInput = {
-      serie: serie, matiere: matiere, chapitre: chapitre, titre: generated.titre || topic,
+      source_type: 'AI', serie: serie, matiere: matiere, chapitre: chapitre, titre: generated.titre || topic,
       introduction: generated.introduction, objectifs: generated.objectifs, prerequis: generated.prerequis,
       contenu: generated.contenu, contenu_fr_ht: generated.contenu_fr_ht, resume: generated.resume,
       points_cles: Array.isArray(generated.points_cles) ? generated.points_cles.join('\n') : generated.points_cles,
