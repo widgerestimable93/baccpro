@@ -436,6 +436,112 @@ function adminSaveCourse(adminToken, input) {
   }
 }
 
+
+/**
+ * Importe un lot JSON de cours dans la bibliothèque admin.
+ * Accepte un cours, un tableau, ou { "courses": [...] }.
+ * Ignore les identifiants et statuts fournis : chaque ligne est créée comme brouillon.
+ */
+function adminImportCoursesJson(adminToken, jsonText) {
+  if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
+  var lock = LockService.getScriptLock();
+  try {
+    if (typeof jsonText !== 'string' || !jsonText.trim()) return err('Colle un JSON de cours à importer.', 'COURSE_IMPORT_EMPTY');
+    if (jsonText.length > 300000) return err('Le JSON dépasse la limite de 300 ko.', 'COURSE_IMPORT_SIZE');
+
+    var parsed;
+    try { parsed = JSON.parse(jsonText); }
+    catch (parseError) { return err('JSON invalide : ' + parseError.message, 'COURSE_IMPORT_JSON'); }
+
+    var incoming = Array.isArray(parsed) ? parsed :
+      (parsed && Array.isArray(parsed.courses) ? parsed.courses :
+      (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.titre ? [parsed] : null));
+    if (!incoming || !incoming.length) return err('Le JSON doit contenir un cours, un tableau ou un champ "courses".', 'COURSE_IMPORT_SHAPE');
+    if (incoming.length > 20) return err('Importe au maximum 20 cours par lot.', 'COURSE_IMPORT_LIMIT');
+
+    lock.waitLock(10000);
+    try {
+      var existing = _courseReadAll(), known = {}, prepared = [], problems = [];
+      function titleKey(serie, matiere, titre) {
+        return serie + '|' + matiere + '|' + String(titre || '').trim().toLowerCase();
+      }
+      existing.forEach(function (course) {
+        known[titleKey(clean(course.serie).toUpperCase(), _normMatiere(clean(course.matiere)), course.titre)] = true;
+      });
+
+      incoming.forEach(function (source, index) {
+        try {
+          if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('un élément doit être un objet de cours');
+          var serie = clean(source.serie).toUpperCase();
+          if (serie !== 'ALL' && VALID_SERIES.indexOf(serie) < 0) throw new Error('série invalide');
+          var matiere = _normMatiere(clean(source.matiere));
+          if (!matiere || VALID_MATIERES.indexOf(matiere) < 0) throw new Error('matière invalide');
+          var chapitre = _courseText(source.chapitre, 160).trim();
+          var titre = _courseText(source.titre, 160).trim();
+          var objectifs = _courseText(source.objectifs, 3000).trim();
+          var contenu = _courseText(source.contenu, 30000).trim();
+          var resume = _courseText(source.resume, 4000).trim();
+          if (!chapitre || !titre || !objectifs || !contenu || !resume) {
+            throw new Error('chapitre, titre, objectifs, contenu et résumé sont obligatoires');
+          }
+          var key = titleKey(serie, matiere, titre);
+          if (known[key]) throw new Error('cours déjà présent avec le même titre, la même série et la même matière');
+          known[key] = true;
+
+          var imageValue = source.illustrations_json != null ? source.illustrations_json : source.illustrations;
+          var illustrations = _courseNormalizeIllustrations(imageValue);
+          var quizIds = Array.isArray(source.quiz_question_ids) ? source.quiz_question_ids.join(',') : clean(source.quiz_question_ids);
+          if (quizIds.split(/[\\s,;]+/).filter(Boolean).length > 30) throw new Error('maximum 30 questions liées');
+          var niveau = clean(source.niveau) || 'debutant';
+          if (VALID_USER_NIVEAUX.indexOf(niveau) < 0) niveau = 'debutant';
+
+          prepared.push({
+            serie: serie,
+            matiere: matiere,
+            chapitre: chapitre,
+            titre: titre,
+            introduction: _courseText(source.introduction, 1600),
+            objectifs: objectifs,
+            prerequis: _courseText(source.prerequis, 1600),
+            contenu: contenu,
+            contenu_fr_ht: _courseText(source.contenu_fr_ht, 30000),
+            resume: resume,
+            points_cles: _courseText(source.points_cles, 3000),
+            duree_minutes: Math.max(1, Math.min(240, parseInt(source.duree_minutes, 10) || 10)),
+            niveau: niveau,
+            ordre: Math.max(0, parseInt(source.ordre, 10) || 0),
+            quiz_question_ids: quizIds,
+            source_references: _courseText(source.source_references, 800),
+            illustrations_json: JSON.stringify(illustrations)
+          });
+        } catch (itemError) {
+          problems.push('Cours ' + (index + 1) + ' : ' + itemError.message);
+        }
+      });
+      if (problems.length) {
+        return err('Import annulé avant toute écriture. ' + problems.slice(0, 8).join(' | '), 'COURSE_IMPORT_VALIDATION');
+      }
+
+      var imported = [], failed = [];
+      prepared.forEach(function (item, index) {
+        var result = adminSaveCourse(adminToken, item);
+        if (result && result.success) imported.push({ course_id: result.course_id, titre: item.titre, statut: 'DRAFT' });
+        else failed.push({ index: index + 1, titre: item.titre, message: result && result.message ? result.message : 'Échec de l’enregistrement.' });
+      });
+      return ok({
+        imported: imported,
+        failed: failed,
+        message: imported.length + ' brouillon(s) créé(s)' + (failed.length ? ', ' + failed.length + ' échec(s).' : '.')
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (e) {
+    Logger.log('[COURSES] adminImportCoursesJson: ' + e.message);
+    return err('Import JSON interrompu : ' + e.message, 'COURSE_IMPORT');
+  }
+}
+
 // Génère un brouillon depuis une source fournie par l’admin. La clé Claude reste
 // dans Script Properties; la fonction ne publie jamais le cours automatiquement.
 function adminGenerateCourse(adminToken, input) {
