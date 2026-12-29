@@ -456,8 +456,8 @@ function _courseImportQualityWarnings(source) {
   var objectives = _courseText(source.objectifs, 3000).trim();
   var content = _courseText(source.contenu, 30000).trim();
   var summary = _courseText(source.resume, 4000).trim();
-  var combined = title + '\\n' + objectives + '\\n' + content + '\\n' + summary;
-  if (title && (title.length < 8 || /^(cours|leçon|chapitre)\\s*\\d*$/i.test(title)) {
+  var combined = title + '\n' + objectives + '\n' + content + '\n' + summary;
+  if (title && (title.length < 8 || /^(cours|leçon|chapitre)\s*\d*$/i.test(title)) {
     warnings.push('Titre trop court ou trop général : précise la notion étudiée.');
   }
   if (objectives && objectives.length < 40) warnings.push('Objectifs très courts : ajoute des actions observables (expliquer, distinguer, appliquer).');
@@ -466,7 +466,7 @@ function _courseImportQualityWarnings(source) {
   if (/(lorem ipsum|TODO|à compléter|a completer|texte provisoire|exemple à remplacer|exemple a remplacer)/i.test(combined)) {
     warnings.push('Texte provisoire détecté : remplace les marqueurs avant publication.');
   }
-  if (/(.)\\1{3,}/.test(combined)) warnings.push('Ponctuation ou caractère répété plusieurs fois : relis la formulation.');
+  if (/(.)\1{3,}/.test(combined)) warnings.push('Ponctuation ou caractère répété plusieurs fois : relis la formulation.');
   return warnings;
 }
 
