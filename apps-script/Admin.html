@@ -6,6 +6,8 @@
 <title>baccPRO — Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.13.1/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{
   --bg:#0A1628;--bg2:#0D2240;--bg3:#112B52;
@@ -472,8 +474,20 @@ tr:hover td{background:rgba(255,255,255,.02)}
             <button class="btn btn-outline" type="button" onclick="previewAdminCourseJsonImport()">Vérifier le JSON</button>
             <button class="btn btn-primary" id="course-json-import-button" type="button" onclick="importAdminCoursesJson()">Importer comme brouillons</button>
           </div>
-          <textarea class="form-input" id="course-json-input" rows="10" maxlength="300000" spellcheck="false" placeholder='{"courses":[{"serie":"SVT","matiere":"SVT","chapitre":"Nutrition","titre":"Titre du cours","objectifs":"Objectifs","contenu":"Contenu","resume":"Résumé","illustrations":[{"url":"https://exemple.org/image.svg","alt":"Description de l’image","caption":"Légende facultative"}]}]}'></textarea>
-          <pre id="course-json-preview" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin-top:10px;padding:11px;border:1px solid var(--border);border-radius:9px;color:var(--g400);font: .8rem/1.5 Inter,sans-serif">Aucun JSON chargé.</pre>
+          <textarea class="form-input" id="course-json-input" rows="10" maxlength="300000" spellcheck="false" oninput="State.courseJsonReview=null" placeholder='{"courses":[{"serie":"SVT","matiere":"SVT","chapitre":"Nutrition","titre":"Titre du cours","objectifs":"Objectifs","contenu":"Contenu","resume":"Résumé","illustrations":[{"url":"https://exemple.org/image.svg","alt":"Description de l’image","caption":"Légende facultative"}]}]}'></textarea>
+          <pre id="course-json-preview" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin-top:10px;padding:11px;border:1px solid var(--border);border-radius:9px;color:var(--g400);font: .8rem/1.5 Inter,sans-serif">Aucun JSON chargé.</pre>
+          <label id="course-json-review-ack-wrap" style="display:none;align-items:flex-start;gap:8px;margin-top:10px;color:var(--warn);font-size:.82rem"><input id="course-json-review-ack" type="checkbox" style="margin-top:3px"> J’ai relu les avertissements de formulation avant l’import.</label>
+        </div>
+        <div class="card" id="course-document-import-card" style="margin-top:16px">
+          <div class="card-title"><span class="ct-icon">📄</span> Préparer un cours depuis un document</div>
+          <p style="color:var(--g400);font-size:.84rem;line-height:1.6;margin-bottom:12px">PDF avec texte sélectionnable, document Word .docx ou fichier .txt/.md (10 Mo maximum). L’extraction se fait dans le navigateur : rien n’est enregistré avant la relecture du formulaire. Les images intégrées ne sont pas importées; ajoute-les dans le champ Illustrations du formulaire.</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+            <input type="file" id="course-document-file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" onchange="loadAdminCourseDocument(event)" style="max-width:340px;color:var(--g300)">
+            <button class="btn btn-outline" type="button" onclick="clearAdminCourseDocument()">Effacer l’extrait</button>
+          </div>
+          <div id="course-document-status" role="status" style="font-size:.84rem;line-height:1.6;color:var(--g400);margin:8px 0">Aucun document sélectionné.</div>
+          <textarea class="form-input" id="course-document-extracted" rows="7" readonly placeholder="Le texte extrait apparaîtra ici pour relecture."></textarea>
+          <p style="color:var(--g400);font-size:.78rem;line-height:1.5;margin-top:8px">Rubriques reconnues : Série, Matière, Chapitre, Titre, Objectifs, Prérequis, Introduction, Contenu, Résumé, Points clés, Durée, Niveau et Références. Relis les champs remplis puis enregistre le brouillon depuis le formulaire.</p>
         </div>
         <div class="card" style="margin-top:16px">
           <div class="card-title"><span class="ct-icon">🗂️</span> Cours enregistrés</div>
@@ -482,6 +496,12 @@ tr:hover td{background:rgba(255,255,255,.02)}
             <button class="btn btn-outline" type="button" onclick="loadAdminCourses()">Actualiser</button>
           </div>
           <div id="admin-course-list" style="display:grid;gap:10px"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-title"><span class="ct-icon">🧾</span> Journal des ajouts et vérifications</div>
+          <p style="color:var(--g400);font-size:.82rem;line-height:1.5;margin-bottom:10px">Historique des formulaires, documents, JSON et brouillons IA. Les titres et résultats sont conservés, pas le texte intégral des cours.</p>
+          <button class="btn btn-outline" type="button" onclick="loadAdminCourseImportLogs()">Actualiser le journal</button>
+          <div id="course-import-journal" aria-live="polite" style="display:grid;gap:8px;margin-top:12px"></div>
         </div>
       </div>
 
@@ -948,6 +968,8 @@ const State = {
   _pendingReportRow: null,
   qPage:1, uPage:1, scPage:1,
   charts:{},
+  courseDraftSource:"FORM",
+  courseJsonReview:null,
 };
 
 const MATIERE_COLORS = {
@@ -3237,6 +3259,7 @@ function _renderAdminCourses(items){
   });
 }
 function loadAdminCourses(){
+  loadAdminCourseImportLogs();
   var root=document.getElementById('admin-course-list');if(root)root.textContent='Chargement…';
   google.script.run.withSuccessHandler(function(res){
     if(!res||!res.success){if(root)root.textContent=(res&&res.message)||'Erreur de chargement.';return;}
@@ -3256,66 +3279,142 @@ function editAdminCourse(id){
 function saveAdminCourse(){
   var illustrations;
   try{illustrations=_adminParseCourseIllustrations(_courseField('course-illustrations'));}catch(e){_courseSetField('course-form-message',e.message||'Illustrations invalides.');var imageError=document.getElementById('course-form-message');if(imageError)imageError.style.color='var(--err)';return;}
-  var data={course_id:_courseField('course-edit-id'),serie:_courseField('course-serie'),matiere:_courseField('course-matiere'),chapitre:_courseField('course-chapitre'),titre:_courseField('course-titre'),duree_minutes:_courseField('course-duree'),niveau:_courseField('course-niveau'),introduction:_courseField('course-introduction'),objectifs:_courseField('course-objectifs'),prerequis:_courseField('course-prerequis'),contenu:_courseField('course-contenu'),contenu_fr_ht:_courseField('course-contenu-ht'),illustrations_json:JSON.stringify(illustrations),resume:_courseField('course-resume'),points_cles:_courseField('course-points'),quiz_question_ids:_courseField('course-quiz-ids'),source_references:_courseField('course-source-reference'),ordre:_courseField('course-ordre')};
+  var data={course_id:_courseField('course-edit-id'),serie:_courseField('course-serie'),matiere:_courseField('course-matiere'),chapitre:_courseField('course-chapitre'),titre:_courseField('course-titre'),duree_minutes:_courseField('course-duree'),niveau:_courseField('course-niveau'),introduction:_courseField('course-introduction'),objectifs:_courseField('course-objectifs'),prerequis:_courseField('course-prerequis'),contenu:_courseField('course-contenu'),contenu_fr_ht:_courseField('course-contenu-ht'),illustrations_json:JSON.stringify(illustrations),resume:_courseField('course-resume'),points_cles:_courseField('course-points'),quiz_question_ids:_courseField('course-quiz-ids'),source_references:_courseField('course-source-reference'),ordre:_courseField('course-ordre'),source_type:State.courseDraftSource||'FORM'};
   if(!data.titre.trim()||!data.chapitre.trim()||!data.objectifs.trim()||!data.contenu.trim()||!data.resume.trim()){_courseSetField('course-form-message','Titre, chapitre, objectifs, contenu et résumé sont requis.');var invalid=document.getElementById('course-form-message');if(invalid)invalid.style.color='var(--err)';return;}
+  var qualityWarnings=_adminCourseQualityWarnings(data);
+  if(qualityWarnings.length&&!confirm('À relire avant sauvegarde :\\n\\n• '+qualityWarnings.join('\\n• ')+'\\n\\nContinuer à créer le brouillon?'))return;
   _courseSetField('course-form-message','Enregistrement…');
   google.script.run.withSuccessHandler(function(res){
     var msg=document.getElementById('course-form-message');if(!res||!res.success){_courseSetField('course-form-message',(res&&res.message)||'Erreur.');if(msg)msg.style.color='var(--err)';return;}
     _courseSetField('course-edit-id',res.course_id);_courseSetField('course-form-message',res.message||'Enregistré.');if(msg)msg.style.color='var(--ok)';
-    loadAdminCourses();
+    State.courseDraftSource='FORM';loadAdminCourses();loadAdminCourseImportLogs();
   }).withFailureHandler(function(){_courseSetField('course-form-message','Erreur de connexion. Réessaie.');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--err)';})
     .adminSaveCourse(State.adminToken,data);
 }
 
 function _adminCourseJsonItems(raw){
   var parsed=JSON.parse(raw),items;
-  if(Array.isArray(parsed))items=parsed;
-  else if(parsed&&Array.isArray(parsed.courses))items=parsed.courses;
-  else if(parsed&&typeof parsed==='object'&&parsed.titre)items=[parsed];
-  else throw new Error('Utilise un cours, un tableau ou un objet avec un champ courses.');
-  if(!items.length)throw new Error('Le fichier ne contient aucun cours.');
-  if(items.length>20)throw new Error('Maximum 20 cours par import.');
-  return items;
+  if(Array.isArray(parsed))items=parsed;else if(parsed&&Array.isArray(parsed.courses))items=parsed.courses;
+  else if(parsed&&typeof parsed==='object'&&parsed.titre)items=[parsed];else throw new Error('Utilise un cours, un tableau ou un objet avec un champ courses.');
+  if(!items.length)throw new Error('Le fichier ne contient aucun cours.');if(items.length>20)throw new Error('Maximum 20 cours par import.');return items;
+}
+function _adminCourseQualityWarnings(course){
+  course=course||{};var warnings=[],title=String(course.titre||'').trim(),objectives=String(course.objectifs||'').trim(),content=String(course.contenu||'').trim(),summary=String(course.resume||'').trim(),all=title+'\\n'+objectives+'\\n'+content+'\\n'+summary;
+  if(title&&(title.length<8||/^(cours|leçon|chapitre)\\s*\\d*$/i.test(title)))warnings.push('Titre trop court ou trop général.');
+  if(objectives&&objectives.length<40)warnings.push('Objectifs très courts; ajoute des actions observables.');
+  if(content&&content.length<250)warnings.push('Contenu court; vérifie les explications et exemples.');
+  if(summary&&summary.length<55)warnings.push('Résumé très court; ajoute les idées à retenir.');
+  if(/(lorem ipsum|TODO|à compléter|a completer|texte provisoire|exemple à remplacer|exemple a remplacer)/i.test(all))warnings.push('Marqueur de texte provisoire détecté.');
+  if(/(.)\\1{3,}/.test(all))warnings.push('Caractère ou ponctuation répété plusieurs fois.');return warnings;
 }
 function previewAdminCourseJsonImport(){
-  var input=document.getElementById('course-json-input'),preview=document.getElementById('course-json-preview'),raw=input?input.value.trim():'';
-  if(!preview)return;
-  if(!raw){preview.textContent='Colle un JSON ou choisis un fichier .json.';preview.style.color='var(--warn)';return;}
-  if(raw.length>300000){preview.textContent='Le JSON dépasse la limite de 300 ko.';preview.style.color='var(--err)';return;}
-  try{
-    var items=_adminCourseJsonItems(raw);
-    preview.textContent='JSON lisible — '+items.length+' cours détecté(s).\n'+items.map(function(course,index){return (index+1)+'. '+String(course.titre||'(titre manquant)')+' — '+String(course.serie||'?')+' / '+String(course.matiere||'?');}).join('\n')+'\n\nLes contrôles complets seront appliqués pendant l’import. Tous seront créés comme brouillons.';
-    preview.style.color='var(--ok)';
-    return true;
-  }catch(e){preview.textContent=e.message||'JSON invalide.';preview.style.color='var(--err)';return false;}
+  var input=document.getElementById('course-json-input'),preview=document.getElementById('course-json-preview'),raw=input?input.value.trim():'',button=document.getElementById('course-json-import-button'),ackWrap=document.getElementById('course-json-review-ack-wrap'),ack=document.getElementById('course-json-review-ack');
+  if(!preview)return false;if(ack)ack.checked=false;if(ackWrap)ackWrap.style.display='none';
+  if(!raw){preview.textContent='Colle un JSON ou choisis un fichier .json.';preview.style.color='var(--warn)';return false;}
+  if(raw.length>300000){preview.textContent='Le JSON dépasse la limite de 300 ko.';preview.style.color='var(--err)';return false;}
+  if(!State.adminToken){preview.textContent='Session admin absente. Reconnecte-toi puis réessaie.';preview.style.color='var(--err)';return false;}
+  try{_adminCourseJsonItems(raw);}catch(e){preview.textContent=e.message||'JSON invalide.';preview.style.color='var(--err)';return false;}
+  State.courseJsonReview=null;if(button)button.disabled=true;preview.textContent='Vérification des champs, doublons et formulations…';preview.style.color='var(--g400)';
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){preview.textContent=(res&&res.message)||'Vérification refusée.';preview.style.color='var(--err)';if(button)button.disabled=true;return;}
+    State.courseJsonReview={raw:raw,result:res};var lines=(res.courses||[]).map(function(item){
+      var line=(item.valid?'✓ ':'✗ ')+item.index+'. '+item.titre+' — '+(item.serie||'?')+' / '+(item.matiere||'?');
+      (item.errors||[]).forEach(function(m){line+='\\n   À corriger : '+m;});(item.warnings||[]).forEach(function(m){line+='\\n   À relire : '+m;});return line;
+    });
+    preview.textContent=(res.message||'Vérification terminée.')+'\\n\\n'+lines.join('\\n')+'\\n\\nAprès confirmation, les cours seront créés comme brouillons.';
+    preview.style.color=res.error_count?'var(--err)':res.warning_count?'var(--warn)':'var(--ok)';
+    if(res.warning_count&&ackWrap)ackWrap.style.display='flex';if(button)button.disabled=!res.can_import;loadAdminCourseImportLogs();
+  }).withFailureHandler(function(error){State.courseJsonReview=null;if(button)button.disabled=true;preview.textContent='Erreur de connexion : '+(error&&error.message||'réessaie.');preview.style.color='var(--err)';})
+    .adminPreviewCoursesJson(State.adminToken,raw,'JSON');return true;
 }
 function loadAdminCourseJsonFile(event){
-  var file=event&&event.target&&event.target.files&&event.target.files[0],preview=document.getElementById('course-json-preview');
-  if(!file)return;
+  var file=event&&event.target&&event.target.files&&event.target.files[0],preview=document.getElementById('course-json-preview');if(!file)return;
   if(file.size>300000){if(preview){preview.textContent='Le fichier dépasse la limite de 300 ko.';preview.style.color='var(--err)';}event.target.value='';return;}
-  var reader=new FileReader();
-  reader.onload=function(){var input=document.getElementById('course-json-input');if(input)input.value=String(reader.result||'');previewAdminCourseJsonImport();};
-  reader.onerror=function(){if(preview){preview.textContent='Impossible de lire ce fichier JSON.';preview.style.color='var(--err)';}};
-  reader.readAsText(file);
+  var reader=new FileReader();reader.onload=function(){var input=document.getElementById('course-json-input');if(input)input.value=String(reader.result||'');previewAdminCourseJsonImport();};
+  reader.onerror=function(){if(preview){preview.textContent='Impossible de lire ce fichier JSON.';preview.style.color='var(--err)';}};reader.readAsText(file);
 }
 function importAdminCoursesJson(){
-  var input=document.getElementById('course-json-input'),preview=document.getElementById('course-json-preview'),raw=input?input.value.trim():'',button=document.getElementById('course-json-import-button');
+  var input=document.getElementById('course-json-input'),preview=document.getElementById('course-json-preview'),raw=input?input.value.trim():'',button=document.getElementById('course-json-import-button'),ack=document.getElementById('course-json-review-ack');
   if(!raw){if(preview){preview.textContent='Colle un JSON ou choisis un fichier .json.';preview.style.color='var(--warn)';}return;}
-  if(!previewAdminCourseJsonImport())return;
-  if(!State.adminToken){if(preview){preview.textContent='Session admin absente. Reconnecte-toi puis réessaie.';preview.style.color='var(--err)';}return;}
-  if(button)button.disabled=true;
-  if(preview){preview.textContent='Validation et création des brouillons…';preview.style.color='var(--g400)';}
+  if(!State.courseJsonReview||State.courseJsonReview.raw!==raw){previewAdminCourseJsonImport();if(preview){preview.textContent='Vérifie le contenu, puis clique à nouveau après avoir relu les remarques.';preview.style.color='var(--warn)';}return;}
+  var review=State.courseJsonReview.result;if(!review||!review.can_import){if(preview){preview.textContent=(review&&review.message)||'Corrige les erreurs avant l’import.';preview.style.color='var(--err)';}return;}
+  if(review.warning_count&&(!ack||!ack.checked)){if(preview){preview.textContent+='\\n\\nCoche « J’ai relu les avertissements » avant de continuer.';preview.style.color='var(--warn)';}return;}
+  if(button)button.disabled=true;if(preview){preview.textContent='Création des brouillons…';preview.style.color='var(--g400)';}
   google.script.run.withSuccessHandler(function(res){
-    if(button)button.disabled=false;
-    if(!res||!res.success){if(preview){preview.textContent=(res&&res.message)||'Import refusé.';preview.style.color='var(--err)';}return;}
-    var failures=res.failed||[],details=(res.imported||[]).map(function(item){return '✓ '+item.titre+' — '+item.course_id;});
-    failures.forEach(function(item){details.push('✗ Cours '+item.index+' — '+item.titre+' : '+item.message);});
-    if(preview){preview.textContent=(res.message||'Import terminé.')+'\n'+details.join('\n')+'\n\nVérifie les brouillons dans « Cours enregistrés » avant de les publier.';preview.style.color=failures.length?'var(--warn)':'var(--ok)';}
-    loadAdminCourses();
-  }).withFailureHandler(function(error){
-    if(button)button.disabled=false;
-    if(preview){preview.textContent='Erreur de connexion : '+(error&&error.message||'réessaie.');preview.style.color='var(--err)';}
-  }).adminImportCoursesJson(State.adminToken,raw);
+    if(button)button.disabled=false;if(!res||!res.success){if(preview){preview.textContent=(res&&res.message)||'Import refusé.';preview.style.color='var(--err)';}loadAdminCourseImportLogs();return;}
+    var failures=res.failed||[],details=(res.imported||[]).map(function(item){return '✓ '+item.titre+' — '+item.course_id;});failures.forEach(function(item){details.push('✗ Cours '+item.index+' — '+item.titre+' : '+item.message);});
+    if(preview){preview.textContent=(res.message||'Import terminé.')+'\\n'+details.join('\\n')+'\\n\\nVérifie les brouillons dans « Cours enregistrés » avant de publier.';preview.style.color=failures.length?'var(--warn)':'var(--ok)';}
+    State.courseJsonReview=null;if(ack)ack.checked=false;loadAdminCourses();loadAdminCourseImportLogs();
+  }).withFailureHandler(function(error){if(button)button.disabled=false;if(preview){preview.textContent='Erreur de connexion : '+(error&&error.message||'réessaie.');preview.style.color='var(--err)';}loadAdminCourseImportLogs();})
+    .adminImportCoursesJson(State.adminToken,raw,'JSON');
+}
+function _adminDocSectionMap(text){
+  var result={},lines=String(text||'').replace(/\\r/g,'').split('\\n'),current='contenu';
+  var header=/^\\s*(?:#{1,6}\\s*)?(serie|série|matiere|matière|chapitre|titre|objectifs(?: pédagogiques)?|prérequis|prerequis|introduction|contenu(?: du cours)?|résumé|resume|synthèse|synthese|points clés|points cles|durée|duree|niveau|sources?|références|references)\\s*[:：-]\\s*(.*)$/i;
+  function normalize(label){label=label.toLowerCase().replace(/[éè]/g,'e').replace(/\\s+/g,' ').trim();
+    if(label.indexOf('serie')===0)return 'serie';if(label.indexOf('matiere')===0)return 'matiere';if(label==='chapitre')return 'chapitre';if(label==='titre')return 'titre';
+    if(label.indexOf('objectifs')===0)return 'objectifs';if(label.indexOf('prerequis')===0)return 'prerequis';if(label==='introduction')return 'introduction';if(label.indexOf('contenu')===0)return 'contenu';
+    if(label==='resume'||label==='synthese')return 'resume';if(label.indexOf('points cles')===0)return 'points_cles';if(label==='duree')return 'duree_minutes';if(label==='niveau')return 'niveau';
+    if(label==='sources'||label==='source'||label.indexOf('reference')===0)return 'source_references';return '';
+  }
+  lines.forEach(function(line){var match=line.match(header);if(match){current=normalize(match[1])||'contenu';result[current]=match[2]||'';return;}
+    if(!result[current])result[current]='';result[current]+=(result[current]?'\\n':'')+line;});
+  Object.keys(result).forEach(function(key){result[key]=String(result[key]||'').trim();});return result;
+}
+function _adminExtractCourseDocument(file){
+  var ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(ext==='txt'||ext==='md')return file.text().then(function(value){return {text:value,pages:0};});
+  if(ext==='docx'){if(!window.mammoth)return Promise.reject(new Error('Le module Word n’est pas chargé. Recharge la page ou choisis un .txt.'));
+    return file.arrayBuffer().then(function(buffer){return window.mammoth.extractRawText({arrayBuffer:buffer});}).then(function(result){return {text:result.value||'',pages:0};});}
+  if(ext==='pdf'){if(!window.pdfjsLib)return Promise.reject(new Error('Le module PDF n’est pas chargé. Recharge la page ou choisis un .txt.'));
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return file.arrayBuffer().then(function(buffer){return window.pdfjsLib.getDocument({data:new Uint8Array(buffer)}).promise;}).then(function(pdf){
+      if(pdf.numPages>60)throw new Error('Le PDF dépasse 60 pages. Découpe-le en documents plus petits.');
+      var pages=[],chain=Promise.resolve();for(var p=1;p<=pdf.numPages;p++)(function(n){chain=chain.then(function(){return pdf.getPage(n).then(function(page){return page.getTextContent();}).then(function(content){pages.push(content.items.map(function(item){return item.str||'';}).join(' '));});});})(p);
+      return chain.then(function(){return {text:pages.join('\\n\\n'),pages:pdf.numPages};});
+    });}
+  return Promise.reject(new Error('Format non pris en charge. Choisis PDF, DOCX, TXT ou MD.'));
+}
+function loadAdminCourseDocument(event){
+  var file=event&&event.target&&event.target.files&&event.target.files[0],status=document.getElementById('course-document-status'),output=document.getElementById('course-document-extracted');if(!file)return;
+  if(file.size>10485760){if(status){status.textContent='Le fichier dépasse la limite de 10 Mo.';status.style.color='var(--err)';}event.target.value='';return;}
+  if(status){status.textContent='Extraction du texte…';status.style.color='var(--g400)';}
+  _adminExtractCourseDocument(file).then(function(result){
+    var text=String(result.text||'').replace(/\\u0000/g,'').trim(),wasCut=text.length>30000;if(wasCut)text=text.slice(0,30000);
+    if(!text)throw new Error('Aucun texte extractible. Pour un PDF scanné, utilise un PDF OCR ou colle le texte dans le formulaire.');
+    var sections=_adminDocSectionMap(text),base=file.name.replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').trim(),title=sections.titre||base;
+    var series=String(sections.serie||'').trim().toUpperCase(),seriesMap={SVT:'SVT',SMP:'SMP',SES:'SES',ALL:'ALL',TOUTES:'ALL'};if(seriesMap[series])_courseSetField('course-serie',seriesMap[series]);
+    var subject=String(sections.matiere||'').trim().toLowerCase(),subjectMap={'maths':'Maths','mathématiques':'Maths','chimie':'Chimie','physique':'Physique','svt':'SVT','philo':'Philo','philosophie':'Philo','économie':'Économie','economie':'Économie','sc. sociales':'Sc. Sociales','sciences sociales':'Sc. Sociales'};if(subjectMap[subject])_courseSetField('course-matiere',subjectMap[subject]);
+    _courseSetField('course-chapitre',sections.chapitre||'');_courseSetField('course-titre',title);_courseSetField('course-introduction',sections.introduction||'');
+    _courseSetField('course-objectifs',sections.objectifs||'');_courseSetField('course-prerequis',sections.prerequis||'');_courseSetField('course-contenu',sections.contenu||text);
+    _courseSetField('course-resume',sections.resume||'');_courseSetField('course-points',sections.points_cles||'');_courseSetField('course-source-reference',sections.source_references||file.name);
+    if(sections.duree_minutes)_courseSetField('course-duree',parseInt(sections.duree_minutes,10)||10);if(sections.niveau)_courseSetField('course-niveau',sections.niveau.toLowerCase());
+    _courseSetField('course-source-text',text);State.courseDraftSource='DOCUMENT';if(output)output.value=text;
+    var warnings=_adminCourseQualityWarnings({titre:title,objectifs:sections.objectifs,contenu:sections.contenu||text,resume:sections.resume}),missing=[];
+    if(!sections.chapitre)missing.push('chapitre');if(!sections.objectifs)missing.push('objectifs');if(!sections.resume)missing.push('résumé');
+    var notice='Texte extrait : '+text.length+' caractères'+(result.pages?' sur '+result.pages+' page(s)':'')+'. Champs reconnus ajoutés au formulaire.';
+    if(missing.length)notice+='\\nÀ compléter : '+missing.join(', ')+'.';if(warnings.length)notice+='\\nÀ relire : '+warnings.join(' ');if(wasCut)notice+='\\nTexte limité à 30 000 caractères.';
+    if(status){status.textContent=notice;status.style.color=(missing.length||warnings.length||wasCut)?'var(--warn)':'var(--ok)';}
+    google.script.run.withSuccessHandler(function(){loadAdminCourseImportLogs();}).adminAppendCourseLog(State.adminToken,{source_type:'DOCUMENT',action:'EXTRACTED',course_count:1,valid_count:missing.length?0:1,warning_count:warnings.length,error_count:0,summary:'Document extrait : '+file.name+' ('+text.length+' caractères).',details:[{title:title,warnings:warnings}]});
+    window.scrollTo({top:0,behavior:'smooth'});
+  }).catch(function(error){if(status){status.textContent=error&&error.message||'Impossible de lire le document.';status.style.color='var(--err)';}if(output)output.value='';});
+}
+function clearAdminCourseDocument(){
+  var input=document.getElementById('course-document-file'),status=document.getElementById('course-document-status'),output=document.getElementById('course-document-extracted');
+  if(input)input.value='';if(output)output.value='';if(status){status.textContent='Aucun document sélectionné.';status.style.color='var(--g400)';}State.courseDraftSource='FORM';
+}
+function loadAdminCourseImportLogs(){
+  var root=document.getElementById('course-import-journal');if(!root||!State.adminToken)return;
+  google.script.run.withSuccessHandler(function(res){
+    root.replaceChildren();if(!res||!res.success){root.textContent=(res&&res.message)||'Journal indisponible.';return;}
+    var logs=res.logs||[];if(!logs.length){root.textContent='Aucune action enregistrée pour le moment.';return;}
+    logs.forEach(function(item){var card=document.createElement('div');card.style.cssText='padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg2);font-size:.8rem;line-height:1.5';
+      var heading=document.createElement('strong');heading.textContent=(item.source_type||'COURS')+' · '+(item.action||'ACTION');card.appendChild(heading);
+      var meta=document.createElement('div');meta.style.color='var(--g400)';meta.textContent=(item.created_at||'')+' — '+(item.summary||'')+' · '+(item.valid_count||0)+' valide(s), '+(item.warning_count||0)+' avertissement(s), '+(item.error_count||0)+' erreur(s)';card.appendChild(meta);
+      (item.details||[]).slice(0,5).forEach(function(detail){var line=document.createElement('div');line.style.color=detail.errors&&detail.errors.length?'var(--err)':detail.warnings&&detail.warnings.length?'var(--warn)':'var(--g300)';
+        line.textContent='• '+(detail.title||'Cours')+(detail.errors&&detail.errors.length?' — '+detail.errors.join(' / '):'')+(detail.warnings&&detail.warnings.length?' — '+detail.warnings.join(' / '):'');card.appendChild(line);});root.appendChild(card);
+    });
+  }).withFailureHandler(function(){root.textContent='Impossible de charger le journal.';}).adminListCourseImportLogs(State.adminToken,30);
 }
 function loadAdminCourseGenerations(selectRequestId){
   var select=document.getElementById('course-generation-history');if(!select)return;
@@ -3351,6 +3450,7 @@ function generateAdminCourse(){
   var source=_courseField('course-source-text'),reference=_courseField('course-source-reference');
   if(source.trim().length<100||!reference.trim()){if(status)status.textContent='Ajoute un support vérifié de 100 caractères minimum et sa référence.';return;}
   if(button)button.disabled=true;if(status)status.textContent='Génération du brouillon…';
+  State.courseDraftSource='AI';
   var data={request_id:'coursegen_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,14),
     serie:_courseField('course-serie'),matiere:_courseField('course-matiere'),chapitre:_courseField('course-chapitre'),
     sujet:_courseField('course-titre'),niveau:_courseField('course-niveau'),ordre:_courseField('course-ordre'),
@@ -3364,7 +3464,7 @@ function generateAdminCourse(){
     var preview=document.getElementById('course-ai-quiz-preview');if(preview)preview.textContent=JSON.stringify(res.quiz_suggestions||[],null,2);
     if(status)status.textContent='Brouillon créé. Relis les cinq questions; rien n’est publié automatiquement.';
     var importButton=document.getElementById('course-ai-import');if(importButton)importButton.disabled=!(res.quiz_suggestions&&res.quiz_suggestions.length===5);
-    loadAdminCourses();loadAdminCourseGenerations(data.request_id);
+    loadAdminCourses();loadAdminCourseGenerations(data.request_id);loadAdminCourseImportLogs();
   }).withFailureHandler(function(){
     if(button)button.disabled=false;if(status)status.textContent='Connexion au serveur impossible. Réessaie.';
   }).adminGenerateCourse(State.adminToken,data);
