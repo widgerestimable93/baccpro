@@ -465,6 +465,17 @@ tr:hover td{background:rgba(255,255,255,.02)}
           </div>
         </div>
         <div class="card" style="margin-top:16px">
+          <div class="card-title"><span class="ct-icon">📥</span> Importer des cours en JSON</div>
+          <p style="color:var(--g400);font-size:.84rem;line-height:1.6;margin-bottom:12px">Colle un cours, un tableau de cours ou un objet <code>{ "courses": [...] }</code>, ou choisis un fichier .json. Les identifiants et statuts du fichier sont ignorés : les cours sont créés comme brouillons, à relire avant publication. Maximum 20 cours et 300 ko par import.</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+            <input type="file" id="course-json-file" accept=".json,application/json" onchange="loadAdminCourseJsonFile(event)" style="max-width:260px;color:var(--g300)">
+            <button class="btn btn-outline" type="button" onclick="previewAdminCourseJsonImport()">Vérifier le JSON</button>
+            <button class="btn btn-primary" id="course-json-import-button" type="button" onclick="importAdminCoursesJson()">Importer comme brouillons</button>
+          </div>
+          <textarea class="form-input" id="course-json-input" rows="10" maxlength="300000" spellcheck="false" placeholder='{"courses":[{"serie":"SVT","matiere":"SVT","chapitre":"Nutrition","titre":"Titre du cours","objectifs":"Objectifs","contenu":"Contenu","resume":"Résumé","illustrations":[{"url":"https://exemple.org/image.svg","alt":"Description de l’image","caption":"Légende facultative"}]}]}'></textarea>
+          <pre id="course-json-preview" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin-top:10px;padding:11px;border:1px solid var(--border);border-radius:9px;color:var(--g400);font: .8rem/1.5 Inter,sans-serif">Aucun JSON chargé.</pre>
+        </div>
+        <div class="card" style="margin-top:16px">
           <div class="card-title"><span class="ct-icon">🗂️</span> Cours enregistrés</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
             <select class="form-select" id="course-status-filter" onchange="loadAdminCourses()" style="max-width:190px"><option value="">Tous les statuts</option><option value="DRAFT">Brouillons</option><option value="PUBLISHED">Publiés</option><option value="ARCHIVED">Archivés</option></select>
@@ -3254,6 +3265,57 @@ function saveAdminCourse(){
     loadAdminCourses();
   }).withFailureHandler(function(){_courseSetField('course-form-message','Erreur de connexion. Réessaie.');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--err)';})
     .adminSaveCourse(State.adminToken,data);
+}
+
+function _adminCourseJsonItems(raw){
+  var parsed=JSON.parse(raw),items;
+  if(Array.isArray(parsed))items=parsed;
+  else if(parsed&&Array.isArray(parsed.courses))items=parsed.courses;
+  else if(parsed&&typeof parsed==='object'&&parsed.titre)items=[parsed];
+  else throw new Error('Utilise un cours, un tableau ou un objet avec un champ courses.');
+  if(!items.length)throw new Error('Le fichier ne contient aucun cours.');
+  if(items.length>20)throw new Error('Maximum 20 cours par import.');
+  return items;
+}
+function previewAdminCourseJsonImport(){
+  var input=document.getElementById('course-json-input'),preview=document.getElementById('course-json-preview'),raw=input?input.value.trim():'';
+  if(!preview)return;
+  if(!raw){preview.textContent='Colle un JSON ou choisis un fichier .json.';preview.style.color='var(--warn)';return;}
+  if(raw.length>300000){preview.textContent='Le JSON dépasse la limite de 300 ko.';preview.style.color='var(--err)';return;}
+  try{
+    var items=_adminCourseJsonItems(raw);
+    preview.textContent='JSON lisible — '+items.length+' cours détecté(s).\n'+items.map(function(course,index){return (index+1)+'. '+String(course.titre||'(titre manquant)')+' — '+String(course.serie||'?')+' / '+String(course.matiere||'?');}).join('\n')+'\n\nLes contrôles complets seront appliqués pendant l’import. Tous seront créés comme brouillons.';
+    preview.style.color='var(--ok)';
+    return true;
+  }catch(e){preview.textContent=e.message||'JSON invalide.';preview.style.color='var(--err)';return false;}
+}
+function loadAdminCourseJsonFile(event){
+  var file=event&&event.target&&event.target.files&&event.target.files[0],preview=document.getElementById('course-json-preview');
+  if(!file)return;
+  if(file.size>300000){if(preview){preview.textContent='Le fichier dépasse la limite de 300 ko.';preview.style.color='var(--err)';}event.target.value='';return;}
+  var reader=new FileReader();
+  reader.onload=function(){var input=document.getElementById('course-json-input');if(input)input.value=String(reader.result||'');previewAdminCourseJsonImport();};
+  reader.onerror=function(){if(preview){preview.textContent='Impossible de lire ce fichier JSON.';preview.style.color='var(--err)';}};
+  reader.readAsText(file);
+}
+function importAdminCoursesJson(){
+  var input=document.getElementById('course-json-input'),preview=document.getElementById('course-json-preview'),raw=input?input.value.trim():'',button=document.getElementById('course-json-import-button');
+  if(!raw){if(preview){preview.textContent='Colle un JSON ou choisis un fichier .json.';preview.style.color='var(--warn)';}return;}
+  if(!previewAdminCourseJsonImport())return;
+  if(!State.adminToken){if(preview){preview.textContent='Session admin absente. Reconnecte-toi puis réessaie.';preview.style.color='var(--err)';}return;}
+  if(button)button.disabled=true;
+  if(preview){preview.textContent='Validation et création des brouillons…';preview.style.color='var(--g400)';}
+  google.script.run.withSuccessHandler(function(res){
+    if(button)button.disabled=false;
+    if(!res||!res.success){if(preview){preview.textContent=(res&&res.message)||'Import refusé.';preview.style.color='var(--err)';}return;}
+    var failures=res.failed||[],details=(res.imported||[]).map(function(item){return '✓ '+item.titre+' — '+item.course_id;});
+    failures.forEach(function(item){details.push('✗ Cours '+item.index+' — '+item.titre+' : '+item.message);});
+    if(preview){preview.textContent=(res.message||'Import terminé.')+'\n'+details.join('\n')+'\n\nVérifie les brouillons dans « Cours enregistrés » avant de les publier.';preview.style.color=failures.length?'var(--warn)':'var(--ok)';}
+    loadAdminCourses();
+  }).withFailureHandler(function(error){
+    if(button)button.disabled=false;
+    if(preview){preview.textContent='Erreur de connexion : '+(error&&error.message||'réessaie.');preview.style.color='var(--err)';}
+  }).adminImportCoursesJson(State.adminToken,raw);
 }
 function loadAdminCourseGenerations(selectRequestId){
   var select=document.getElementById('course-generation-history');if(!select)return;
