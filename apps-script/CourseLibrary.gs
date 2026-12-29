@@ -13,7 +13,7 @@ var COURSE_SHEETS = {
 var COURSE_HEADERS = [
   'course_id','serie','matiere','chapitre','titre','introduction','objectifs',
   'prerequis','contenu','contenu_fr_ht','resume','points_cles','duree_minutes',
-  'niveau','ordre','statut','date_creation','date_modification','auteur','quiz_question_ids','source_references'
+  'niveau','ordre','statut','date_creation','date_modification','auteur','quiz_question_ids','source_references','illustrations_json'
 ];
 var COURSE_PROGRESS_HEADERS = [
   'user_id','course_id','statut','progress_pct','started_at','last_seen_at','completed_at'
@@ -70,6 +70,25 @@ function _courseText(value, maxLength) {
   return text;
 }
 
+// Images HTTPS publiques : URL directe, texte alternatif obligatoire, légende facultative.
+function _courseNormalizeIllustrations(value) {
+  if (value == null || value === '') return [];
+  var items = Array.isArray(value) ? value : JSON.parse(String(value));
+  if (!Array.isArray(items)) throw new Error('Les illustrations doivent former une liste JSON.');
+  if (items.length > 10) throw new Error('Un cours peut contenir au maximum 10 illustrations.');
+  return items.map(function (item, index) {
+    item = item || {};
+    var url = _courseText(item.url, 2048).trim();
+    var alt = _courseText(item.alt, 240).trim();
+    var caption = _courseText(item.caption, 300).trim();
+    if (!/^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:[/?#]|$)/i.test(url)) throw new Error('L’illustration ' + (index + 1) + ' doit utiliser une URL HTTPS directe.');
+    if (!alt) throw new Error('Ajoute un texte alternatif à l’illustration ' + (index + 1) + '.');
+    return { url: url, alt: alt, caption: caption };
+  });
+}
+function _courseSafeIllustrations(value) {
+  try { return _courseNormalizeIllustrations(value); } catch (e) { return []; }
+}
 function _courseRowToObject(row) {
   var c = {};
   COURSE_HEADERS.forEach(function (key, i) { c[key] = row[i] instanceof Date ? fmtDate(row[i]) : clean(row[i]); });
@@ -117,6 +136,8 @@ function _courseRecordDailyActivity(user, courseId, status, percent, timestamp) 
 function _coursePublic(course, progress, language) {
   var out = {};
   COURSE_HEADERS.forEach(function (key) { out[key] = course[key]; });
+  out.illustrations = _courseSafeIllustrations(course.illustrations_json);
+  delete out.illustrations_json;
   out.language_used = language || 'fr';
   if (course.recommendation_reason) out.recommendation_reason = clean(course.recommendation_reason);
   if (language === 'fr_ht' && course.contenu_fr_ht) out.contenu = course.contenu_fr_ht;
@@ -400,7 +421,7 @@ function adminSaveCourse(adminToken, input) {
       _courseText(input.points_cles, 3000), Math.max(1, Math.min(240, parseInt(input.duree_minutes, 10) || 10)),
       niveau, Math.max(0, parseInt(input.ordre, 10) || 0), status,
       existing ? existing.date_creation : now, now, clean(_requireAdmin(adminToken).email), uniqueQuestionIds.join(','),
-      _courseText(input.source_references, 800)
+      _courseText(input.source_references, 800), JSON.stringify(_courseNormalizeIllustrations(input.illustrations_json))
     ];
     if (status === 'PUBLISHED' && (!values[4] || !values[3] || !values[6] || !values[8] || !values[10])) {
       return err('Complète le titre, le chapitre, les objectifs, le contenu et le résumé avant d’enregistrer un cours publié.', 'COURSE_INCOMPLETE');
