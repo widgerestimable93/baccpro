@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">Classification des vitamines selon leur solubilité</title>
+  <desc id="desc">Les vitamines A, D, E et K sont liposolubles. Les vitamines B et C sont hydrosolubles. La vitamine B12 peut être stockée dans le foie.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102849"/><stop offset="1" stop-color="#071426"/></linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#08c6ed"/><stop offset="1" stop-color="#3186f5"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#ffc64e"/><stop offset="1" stop-color="#ff7b43"/></linearGradient>
+  </defs>
+  <rect width="1200" height="650" rx="36" fill="url(#bg)"/>
+  <text x="600" y="86" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="38" font-weight="700">LES VITAMINES</text>
+  <text x="600" y="128" text-anchor="middle" fill="#9ab9dd" font-family="Arial,sans-serif" font-size="22">Deux groupes selon leur solubilité</text>
+  <rect x="54" y="174" width="526" height="386" rx="28" fill="#142d4c" stroke="#277ec1" stroke-width="2"/>
+  <rect x="620" y="174" width="526" height="386" rx="28" fill="#142d4c" stroke="#d48639" stroke-width="2"/>
+  <text x="317" y="228" text-anchor="middle" fill="#54dcf5" font-family="Arial,sans-serif" font-size="27" font-weight="700">LIPOSOLUBLES</text>
+  <text x="883" y="228" text-anchor="middle" fill="#ffd080" font-family="Arial,sans-serif" font-size="27" font-weight="700">HYDROSOLUBLES</text>
+  <text x="317" y="271" text-anchor="middle" fill="#c3d5ea" font-family="Arial,sans-serif" font-size="18">Elles se dissolvent dans les graisses.</text>
+  <text x="883" y="271" text-anchor="middle" fill="#c3d5ea" font-family="Arial,sans-serif" font-size="18">Elles se dissolvent dans l’eau.</text>
+  <g font-family="Arial,sans-serif" font-size="42" font-weight="700" text-anchor="middle" fill="#ffffff">
+    <rect x="102" y="314" width="90" height="90" rx="20" fill="url(#cyan)"/><text x="147" y="373">A</text>
+    <rect x="225" y="314" width="90" height="90" rx="20" fill="url(#cyan)"/><text x="270" y="373">D</text>
+    <rect x="348" y="314" width="90" height="90" rx="20" fill="url(#cyan)"/><text x="393" y="373">E</text>
+    <rect x="471" y="314" width="90" height="90" rx="20" fill="url(#cyan)"/><text x="516" y="373">K</text>
+    <rect x="718" y="314" width="150" height="90" rx="20" fill="url(#gold)"/><text x="793" y="373">B</text>
+    <rect x="902" y="314" width="150" height="90" rx="20" fill="url(#gold)"/><text x="977" y="373">C</text>
+  </g>
+  <text x="317" y="451" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">A · D · E · K</text>
+  <text x="317" y="492" text-anchor="middle" fill="#c3d5ea" font-family="Arial,sans-serif" font-size="17">Certaines peuvent être stockées par le corps.</text>
+  <text x="883" y="451" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">Groupe B · C</text>
+  <text x="883" y="492" text-anchor="middle" fill="#c3d5ea" font-family="Arial,sans-serif" font-size="17">La B12 peut aussi être stockée dans le foie.</text>
+  <text x="600" y="610" text-anchor="middle" fill="#8fa9c7" font-family="Arial,sans-serif" font-size="15">Schéma pédagogique original · Les vitamines ne fournissent pas directement d’énergie.</text>
+</svg>
