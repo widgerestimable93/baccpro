@@ -457,7 +457,7 @@ function _courseImportQualityWarnings(source) {
   var content = _courseText(source.contenu, 30000).trim();
   var summary = _courseText(source.resume, 4000).trim();
   var combined = title + '\n' + objectives + '\n' + content + '\n' + summary;
-  if (title && (title.length < 8 || /^(cours|leçon|chapitre)\s*\d*$/i.test(title)) {
+  if (title && (title.length < 8 || /^(cours|leçon|chapitre)\s*\d*$/i.test(title))) {
     warnings.push('Titre trop court ou trop général : précise la notion étudiée.');
   }
   if (objectives && objectives.length < 40) warnings.push('Objectifs très courts : ajoute des actions observables (expliquer, distinguer, appliquer).');
