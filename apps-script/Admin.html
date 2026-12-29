@@ -3239,6 +3239,7 @@ function _adminParseCourseIllustrations(value){
   });
 }
 function resetAdminCourseForm(){
+  State.courseDraftSource='FORM';
   ['course-edit-id','course-chapitre','course-titre','course-introduction','course-objectifs','course-prerequis','course-contenu','course-contenu-ht','course-illustrations','course-quiz-ids','course-resume','course-points','course-source-reference','course-source-text'].forEach(function(id){_courseSetField(id,'');});
   _courseSetField('course-serie','SVT');_courseSetField('course-matiere','SVT');_courseSetField('course-duree','10');_courseSetField('course-niveau','debutant');_courseSetField('course-ordre','0');var quizPreview=document.getElementById('course-ai-quiz-preview');if(quizPreview)quizPreview.textContent='Aucune génération pour le moment.';
   _courseSetField('course-form-message','Nouveau cours prêt.');var msg=document.getElementById('course-form-message');if(msg)msg.style.color='var(--g400)';
