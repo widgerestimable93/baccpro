@@ -1415,6 +1415,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
 <style>
 .course-day-card{margin:2px 0 22px;padding:18px;border:1px solid rgba(0,190,255,.28);border-radius:18px;background:linear-gradient(135deg,rgba(21,101,192,.2),rgba(0,229,255,.055));box-shadow:0 12px 28px rgba(0,0,0,.12)}
 .course-day-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.course-eyebrow{font-size:.67rem;font-weight:800;letter-spacing:.1em;color:var(--accent)}.course-day-top h2{font-family:'Syne',sans-serif;font-size:1.2rem;margin:5px 0 0;color:var(--text)}.course-day-mark{padding:5px 9px;border:1px solid rgba(0,229,255,.32);border-radius:99px;color:var(--accent);font-size:.62rem;font-weight:800;letter-spacing:.08em}.course-day-content{min-height:52px;padding:15px 0;color:var(--text2);font-size:.88rem;line-height:1.55}.course-day-content strong{display:block;color:var(--text);font-family:'Syne',sans-serif;font-size:1.03rem;margin-bottom:5px}.course-day-meta{font-size:.75rem;color:var(--text3)}.course-day-actions{display:flex;gap:9px;flex-wrap:wrap}.course-open-btn,.course-library-btn{width:auto!important;margin:0!important;padding:10px 15px!important}.course-reader,.course-library{width:min(900px,100%);margin:0 auto;padding:clamp(16px,4vw,32px);box-sizing:border-box}.course-reader-state{padding:24px 18px;color:var(--text2);border:1px solid var(--border);border-radius:16px;background:var(--card)}.course-hero{padding:22px;border:1px solid var(--border);border-radius:20px;background:linear-gradient(140deg,rgba(21,101,192,.2),var(--card))}.course-hero h1{font-family:'Syne',sans-serif;margin:9px 0 8px;font-size:clamp(1.35rem,4vw,2rem);color:var(--text);line-height:1.25}.course-kicker{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}.course-meta{color:var(--text2);font-size:.82rem;line-height:1.6}.course-block{margin-top:16px;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card)}.course-block h2{font-family:'Syne',sans-serif;color:var(--text);font-size:1rem;margin:0 0 10px}.course-copy{white-space:pre-wrap;color:var(--text2);line-height:1.75;font-size:.94rem;overflow-wrap:anywhere}.course-reader-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}.course-reader-actions .btn{width:auto!important;margin:0!important;padding:12px 16px!important}.course-progress-note{font-size:.78rem;color:var(--text3);margin-top:10px}.course-search-label{display:block;color:var(--text2);font-size:.82rem;font-weight:700;margin-bottom:8px}.course-search-row{display:flex;gap:8px;flex-wrap:wrap}.course-search-row input{min-width:190px;flex:1;padding:12px 14px;border:1px solid var(--border2);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.course-search-row .btn{width:auto!important;margin:0!important;padding:10px 16px!important}.course-library-results{display:grid;gap:10px;margin:18px 0}.course-library-card{display:flex;gap:12px;align-items:center;text-align:left;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);cursor:pointer}.course-library-card:hover{border-color:var(--blue2);background:var(--card-h)}.course-library-card .course-library-icon{font-size:1.3rem}.course-library-card strong{display:block;font-family:'Syne',sans-serif}.course-library-card small{display:block;margin-top:4px;color:var(--text3)}#course-library-more{width:auto!important;margin:0 auto!important;padding:10px 16px!important}
+.course-illustrations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:16px}.course-illustration{margin:0;overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--card-h)}.course-illustration img{display:block;width:100%;max-height:420px;object-fit:contain;background:rgba(0,0,0,.08)}.course-illustration figcaption{padding:10px 12px;color:var(--text2);font-size:.82rem;line-height:1.5}
 @media(max-width:520px){.course-day-card{padding:15px}.course-reader,.course-library{padding:14px}.course-block{padding:15px}.course-day-actions .btn{flex:1}}
 </style>
 </head>
@@ -8770,6 +8771,23 @@ function _courseBlock(parent,title,text){
   var h=document.createElement('h2');h.textContent=title;block.appendChild(h);
   var copy=document.createElement('div');copy.className='course-copy';copy.textContent=String(text);block.appendChild(copy);parent.appendChild(block);
 }
+function _courseAppendIllustrations(parent,items){
+  if(!Array.isArray(items)||!items.length)return;
+  var valid=items.filter(function(item){return item&&typeof item.url==='string'&&/^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:[/?#]|$)/i.test(item.url)&&String(item.alt||'').trim();});
+  if(!valid.length)return;
+  var section=document.createElement('section');section.className='course-block';
+  var heading=document.createElement('h2');heading.textContent='Illustrations';section.appendChild(heading);
+  var grid=document.createElement('div');grid.className='course-illustrations';
+  valid.forEach(function(item){
+    var figure=document.createElement('figure');figure.className='course-illustration';
+    var img=document.createElement('img');img.src=item.url;img.alt=String(item.alt).trim();img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    img.addEventListener('error',function(){figure.remove();if(!grid.children.length)section.remove();});
+    figure.appendChild(img);
+    var caption=String(item.caption||'').trim();if(caption){var figcaption=document.createElement('figcaption');figcaption.textContent=caption;figure.appendChild(figcaption);}
+    grid.appendChild(figure);
+  });
+  section.appendChild(grid);parent.appendChild(section);
+}
 function _renderCourse(course){
   var root=document.getElementById('course-reader');if(!root)return;
   if(App._courseScrollHandler){window.removeEventListener('scroll',App._courseScrollHandler);App._courseScrollHandler=null;}
@@ -8782,6 +8800,7 @@ function _renderCourse(course){
   _courseBlock(root,'Objectifs',course.objectifs);
   _courseBlock(root,'Avant de commencer',course.prerequis);
   _courseBlock(root,course.language_used==='fr_ht'?'Eksplikasyon an kreyòl':'Leçon',course.contenu);
+  _courseAppendIllustrations(root,course.illustrations);
   _courseBlock(root,'Résumé',course.resume);
   _courseBlock(root,'À retenir',course.points_cles);
   var actions=document.createElement('div');actions.className='course-reader-actions';
