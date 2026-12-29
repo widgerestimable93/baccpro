@@ -491,7 +491,7 @@ function adminImportCoursesJson(adminToken, jsonText) {
           var imageValue = source.illustrations_json != null ? source.illustrations_json : source.illustrations;
           var illustrations = _courseNormalizeIllustrations(imageValue);
           var quizIds = Array.isArray(source.quiz_question_ids) ? source.quiz_question_ids.join(',') : clean(source.quiz_question_ids);
-          if (quizIds.split(/[\\s,;]+/).filter(Boolean).length > 30) throw new Error('maximum 30 questions liées');
+          if (quizIds.split(/[\s,;]+/).filter(Boolean).length > 30) throw new Error('maximum 30 questions liées');
           var niveau = clean(source.niveau) || 'debutant';
           if (VALID_USER_NIVEAUX.indexOf(niveau) < 0) niveau = 'debutant';
 
