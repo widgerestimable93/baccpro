@@ -14,7 +14,7 @@ var COURSE_SHEETS = {
 var COURSE_HEADERS = [
   'course_id','serie','matiere','chapitre','titre','introduction','objectifs',
   'prerequis','contenu','contenu_fr_ht','resume','points_cles','duree_minutes',
-  'niveau','ordre','statut','date_creation','date_modification','auteur','quiz_question_ids','source_references','illustrations_json'
+  'niveau','ordre','statut','date_creation','date_modification','auteur','quiz_question_ids','source_references','illustrations_json','course_questions_json'
 ];
 var COURSE_PROGRESS_HEADERS = [
   'user_id','course_id','statut','progress_pct','started_at','last_seen_at','completed_at'
@@ -91,6 +91,27 @@ function _courseNormalizeIllustrations(value) {
 function _courseSafeIllustrations(value) {
   try { return _courseNormalizeIllustrations(value); } catch (e) { return []; }
 }
+function _courseNormalizeQuestions(value) {
+  if (value === undefined || value === null || value === '') return [];
+  var list = typeof value === 'string' ? JSON.parse(value) : value;
+  if (!Array.isArray(list) || list.length > 30) throw new Error('Prévois au maximum 30 questions.');
+  var seen = Object.create(null);
+  return list.map(function(q, index) {
+    if (!q || typeof q !== 'object') throw new Error('Question invalide.');
+    var question = _courseText(q.question, 800), explanation = _courseText(q.explanation, 1800);
+    var choices = Array.isArray(q.choices) ? q.choices.map(function(c) { return _courseText(c, 400); }) : [];
+    var correct = q.correct_index;
+    if (!question || !explanation || choices.length !== 4 || choices.some(function(c) { return !c; }) ||
+        new Set(choices.map(function(c) { return c.toLowerCase(); })).size !== 4 ||
+        typeof correct !== 'number' || Math.floor(correct) !== correct || correct < 0 || correct > 3)
+      throw new Error('Question ' + (index + 1) + ' : énoncé, 4 choix distincts, index 0 à 3 et explication requis.');
+    var key = question.toLowerCase().replace(/\s+/g, ' ');
+    if (seen[key]) throw new Error('Question répétée : ' + question);
+    seen[key] = true;
+    return {question:question, choices:choices, correct_index:correct, explanation:explanation, concept:_courseText(q.concept, 200)};
+  });
+}
+
 function _courseRowToObject(row) {
   var c = {};
   COURSE_HEADERS.forEach(function (key, i) { c[key] = row[i] instanceof Date ? fmtDate(row[i]) : clean(row[i]); });
@@ -139,6 +160,8 @@ function _coursePublic(course, progress, language) {
   var out = {};
   COURSE_HEADERS.forEach(function (key) { out[key] = course[key]; });
   out.illustrations = _courseSafeIllustrations(course.illustrations_json);
+  try { out.course_questions = _courseNormalizeQuestions(course.course_questions_json); } catch (e) { out.course_questions = []; }
+  delete out.course_questions_json;
   delete out.illustrations_json;
   out.language_used = language || 'fr';
   if (course.recommendation_reason) out.recommendation_reason = clean(course.recommendation_reason);
@@ -507,6 +530,7 @@ function adminPreviewCoursesJson(adminToken, jsonText, sourceType) {
         if (title) known[keyValue] = true;
         try { _courseNormalizeIllustrations(source.illustrations_json != null ? source.illustrations_json : source.illustrations); }
         catch (imageError) { errors.push('Illustration invalide : ' + _courseText(imageError.message, 180)); }
+        try { _courseNormalizeQuestions(source.course_questions || source.quiz_suggestions || []); } catch (e) { errors.push('Questions invalides : ' + e.message); }
         warnings = _courseImportQualityWarnings(source);
       }
       previews.push({ index: index + 1, titre: source && _courseText(source.titre, 160) || '(titre manquant)',
@@ -562,6 +586,10 @@ function adminSaveCourse(adminToken, input) {
     var all = _courseReadAll(), existing = all.filter(function (c) { return c.course_id === id; })[0];
     if (!existing && input.course_id) return err('Cours introuvable.', 'COURSE_NOT_FOUND');
     var status = existing ? existing.statut : 'DRAFT';
+    var questionInput = input.course_questions !== undefined ? input.course_questions :
+      input.quiz_suggestions !== undefined ? input.quiz_suggestions :
+      input.course_questions_json !== undefined ? input.course_questions_json : existing ? existing.course_questions_json : [];
+    var courseQuestions = _courseNormalizeQuestions(questionInput);
     var values = [
       id, serie, matiere,
       _courseText(input.chapitre, 160), _courseText(input.titre, 160),
@@ -571,7 +599,7 @@ function adminSaveCourse(adminToken, input) {
       _courseText(input.points_cles, 3000), Math.max(1, Math.min(240, parseInt(input.duree_minutes, 10) || 10)),
       niveau, Math.max(0, parseInt(input.ordre, 10) || 0), status,
       existing ? existing.date_creation : now, now, clean(_requireAdmin(adminToken).email), uniqueQuestionIds.join(','),
-      _courseText(input.source_references, 800), JSON.stringify(_courseNormalizeIllustrations(input.illustrations_json))
+      _courseText(input.source_references, 800), JSON.stringify(_courseNormalizeIllustrations(input.illustrations_json)), JSON.stringify(courseQuestions)
     ];
     if (status === 'PUBLISHED' && (!values[4] || !values[3] || !values[6] || !values[8] || !values[10])) {
       return err('Complète le titre, le chapitre, les objectifs, le contenu et le résumé avant d’enregistrer un cours publié.', 'COURSE_INCOMPLETE');
@@ -664,7 +692,8 @@ function adminImportCoursesJson(adminToken, jsonText, sourceType) {
             quiz_question_ids: quizIds,
             source_references: _courseText(source.source_references, 800),
             source_type: clean(sourceType || 'JSON').toUpperCase(),
-            illustrations_json: JSON.stringify(illustrations)
+            illustrations_json: JSON.stringify(illustrations),
+            course_questions: _courseNormalizeQuestions(source.course_questions || source.quiz_suggestions || [])
           });
         } catch (itemError) {
           problems.push('Cours ' + (index + 1) + ' : ' + itemError.message);
@@ -858,102 +887,34 @@ function adminGetCourseGeneration(adminToken, requestId) {
 // banque QCM existante et lie leurs IDs au brouillon. L’opération est idempotente.
 function adminImportCourseQuiz(adminToken, requestId) {
   if (!_requireAdmin(adminToken)) return err('Accès refusé.', 'FORBIDDEN');
-  if (typeof addQuestion !== 'function' || typeof deleteQuestion !== 'function' || typeof readQuestionsAll !== 'function') {
-    return err('La banque QCM existante n’est pas disponible dans ce projet Apps Script.', 'COURSE_QUIZ_CONFIG');
-  }
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  var insertedIds = [];
   try {
-    var id = clean(requestId);
-    if (!id) return err('Identifiant de génération manquant.', 'COURSE_AI_REQUEST');
-    var generationSheet = _courseEnsureSheet('CourseGenerations', COURSE_GENERATION_HEADERS);
-    if (generationSheet.getLastRow() < 2) return err('Génération introuvable.', 'COURSE_AI_NOT_FOUND');
-    var logRows = generationSheet.getRange(2, 1, generationSheet.getLastRow() - 1, COURSE_GENERATION_HEADERS.length).getValues();
-    var logIndex = -1;
-    for (var r = logRows.length - 1; r >= 0; r--) if (clean(logRows[r][0]) === id) { logIndex = r; break; }
-    if (logIndex < 0) return err('Génération introuvable.', 'COURSE_AI_NOT_FOUND');
-    var logRow = logRows[logIndex];
-    var courseId = clean(logRow[4]);
-    var course = _courseReadAll().filter(function (c) { return c.course_id === courseId; })[0];
-    if (!course) return err('Le brouillon lié à cette génération est introuvable.', 'COURSE_NOT_FOUND');
-    if (clean(logRow[3]) === 'QUIZ_LINKED') {
-      return ok({ course_id: courseId, question_ids: clean(course.quiz_question_ids).split(',').filter(Boolean),
-        added_count: 0, reused_count: clean(course.quiz_question_ids).split(',').filter(Boolean).length,
-        message: 'Ces questions sont déjà liées à ce cours.' });
-    }
-    var suggestions = [];
-    try { suggestions = JSON.parse(clean(logRow[10]) || '[]'); } catch (e) { suggestions = []; }
-    if (!Array.isArray(suggestions) || suggestions.length !== 5) return err('Le brouillon ne contient pas cinq suggestions valides.', 'COURSE_AI_QUIZ_INVALID');
-    var existing = readQuestionsAll(), planned = [], questionIds = [], seen = Object.create(null);
-    var currentCourseIds = clean(course.quiz_question_ids).split(/[\s,;]+/).filter(Boolean);
-    var uniqueCurrentIds = [];
-    currentCourseIds.forEach(function (currentId) { if (uniqueCurrentIds.indexOf(currentId) < 0) uniqueCurrentIds.push(currentId); });
-    if (uniqueCurrentIds.length !== currentCourseIds.length) return err('Le brouillon contient déjà des IDs QCM en double. Corrige-les avant import.', 'COURSE_QUIZ_DUPLICATE');
-    function normalizeQuestionText(value) { return clean(value).toLowerCase().replace(/\s+/g, ' ').trim(); }
-    suggestions.forEach(function (q) {
-      var question = _courseText(q.question, 800), explanation = _courseText(q.explanation, 1800);
-      var choices = Array.isArray(q.choices) ? q.choices.map(function (v) { return _courseText(v, 500); }) : [];
-      var correctIndex = parseInt(q.correct_index, 10), signature = normalizeQuestionText(question);
-      if (!question || !explanation || choices.length !== 4 || choices.some(function (v) { return !v; }) ||
-          isNaN(correctIndex) || correctIndex < 0 || correctIndex > 3) {
-        throw new Error('Une suggestion ne passe pas les contrôles de la banque QCM.');
-      }
-      var lowered = choices.map(function (v) { return normalizeQuestionText(v); });
-      if (lowered.some(function (v, i) { return lowered.indexOf(v) !== i; })) throw new Error('Une suggestion contient des choix en double.');
-      if (seen[signature]) throw new Error('Deux suggestions ont le même énoncé; corrige-les avant import.');
-      seen[signature] = true;
-      var matches = existing.filter(function (q0) {
-        return _normMatiere(q0.matiere) === course.matiere && normalizeQuestionText(q0.question) === signature;
-      });
-      if (matches.length) {
-        var old = matches[0], oldChoices = old.c || [];
-        var same = oldChoices.length === 4 && oldChoices.every(function (choice, i) { return normalizeQuestionText(choice) === lowered[i]; }) && Number(old.rep) === correctIndex;
-        if (!same) throw new Error('Une question de même énoncé existe déjà avec des réponses différentes; vérifie-la dans la banque QCM.');
-        questionIds.push(clean(old.id));
-      } else {
-        planned.push({ question: question, choices: choices, correct_index: correctIndex, explanation: explanation, concept: _courseText(q.concept, 200) });
-        questionIds.push(null);
-      }
-    });
-    var additionalCount = questionIds.filter(function (questionId) { return questionId && uniqueCurrentIds.indexOf(questionId) < 0; }).length +
-      questionIds.filter(function (questionId) { return !questionId; }).length;
-    if (uniqueCurrentIds.length + additionalCount > 30) return err('L’import dépasserait la limite de 30 questions liées au cours.', 'COURSE_QUIZ_LIMIT');
-    var planIndex = 0;
-    for (var qi = 0; qi < questionIds.length; qi++) {
-      if (questionIds[qi]) continue;
-      var suggestion = planned[planIndex++];
-      var questionLevel = ({ debutant: 'facile', intermediaire: 'moyen', avance: 'difficile', expert: 'difficile' })[course.niveau] || 'moyen';
-      var savedQuestion = addQuestion({
-        matiere: course.matiere, niveau: questionLevel, question: suggestion.question,
-        choix1: suggestion.choices[0], choix2: suggestion.choices[1], choix3: suggestion.choices[2], choix4: suggestion.choices[3],
-        bonne_reponse: suggestion.correct_index + 1, explication: suggestion.explanation
-      }, adminToken);
-      if (!savedQuestion || !savedQuestion.success || !clean(savedQuestion.id)) throw new Error('La banque QCM a refusé une question générée.');
-      insertedIds.push(clean(savedQuestion.id));
-      questionIds[qi] = clean(savedQuestion.id);
-    }
-    var allLinkedIds = uniqueCurrentIds.slice();
-    questionIds.forEach(function (questionId) { if (allLinkedIds.indexOf(questionId) < 0) allLinkedIds.push(questionId); });
-    var updatedCourse = {};
-    COURSE_HEADERS.forEach(function (key) { updatedCourse[key] = course[key]; });
-    updatedCourse.quiz_question_ids = allLinkedIds.join(',');
-    var savedCourse = adminSaveCourse(adminToken, updatedCourse);
-    if (!savedCourse || !savedCourse.success) throw new Error(savedCourse && savedCourse.message || 'Impossible de lier les questions au brouillon.');
-    var rowNumber = logIndex + 2;
-    logRow[3] = 'QUIZ_LINKED';
-    logRow[9] = 'Quiz relu et lié; ' + insertedIds.length + ' question(s) ajoutée(s), ' + (questionIds.length - insertedIds.length) + ' réutilisée(s).';
-    generationSheet.getRange(rowNumber, 1, 1, COURSE_GENERATION_HEADERS.length).setValues([logRow]);
-      return ok({ course_id: courseId, question_ids: allLinkedIds, added_count: insertedIds.length,
-      reused_count: questionIds.length - insertedIds.length, message: 'Quiz ajouté à la banque QCM et lié au cours.' });
+    var sh = _courseEnsureSheet('CourseGenerations', COURSE_GENERATION_HEADERS);
+    if (sh.getLastRow() < 2) return err('Génération introuvable.', 'COURSE_AI_NOT_FOUND');
+    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COURSE_GENERATION_HEADERS.length).getValues();
+    var index = -1;
+    for (var i = rows.length - 1; i >= 0; i--) if (clean(rows[i][0]) === clean(requestId)) { index = i; break; }
+    if (index < 0 || !clean(requestId)) return err('Génération introuvable.', 'COURSE_AI_NOT_FOUND');
+    var row = rows[index];
+    var course = _courseReadAll().filter(function(c) { return c.course_id === clean(row[4]); })[0];
+    if (!course) return err('Cours introuvable.', 'COURSE_NOT_FOUND');
+    if (clean(row[3]) === 'QUIZ_LINKED') return ok({course_id:course.course_id, question_ids:[],
+      added_count:0, reused_count:0, message:'Questions déjà enregistrées dans le cours.'});
+    var questions = _courseNormalizeQuestions(clean(row[10]));
+    if (!questions.length) return err('Aucune question à associer.', 'COURSE_QUIZ_EMPTY');
+    var updated = {};
+    COURSE_HEADERS.forEach(function(key) { updated[key] = course[key]; });
+    updated.course_questions = questions;
+    var saved = adminSaveCourse(adminToken, updated);
+    if (!saved || !saved.success) return saved || err('Enregistrement impossible.', 'COURSE_SAVE');
+    row[3] = 'QUIZ_LINKED';
+    row[9] = 'Questions relues et enregistrées dans le cours.';
+    sh.getRange(index + 2, 1, 1, COURSE_GENERATION_HEADERS.length).setValues([row]);
+    return ok({course_id:course.course_id, question_ids:[], added_count:questions.length, reused_count:0,
+      message:'Questions enregistrées dans ce cours.'});
   } catch (e) {
-    var rollbackOk = true;
-    insertedIds.forEach(function (newId) {
-      try { var removed = deleteQuestion(newId, adminToken); if (!removed || !removed.success) rollbackOk = false; }
-      catch (rollbackError) { rollbackOk = false; }
-    });
-    Logger.log('[COURSES] adminImportCourseQuiz: ' + e.message + ' rollback=' + rollbackOk);
-    return err(rollbackOk ? 'Import interrompu; les questions ajoutées pendant cette tentative ont été retirées. ' + e.message : 'Import interrompu et nettoyage incomplet. Vérifie les IDs ajoutés dans la banque QCM avant de relancer.', 'COURSE_QUIZ_IMPORT');
+    return err('Association impossible : ' + e.message, 'COURSE_QUIZ_IMPORT');
   } finally { lock.releaseLock(); }
 }
 
