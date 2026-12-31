@@ -5729,9 +5729,9 @@ showPage = function(pageId, extra){
   <span class="apk-banner-icon">📱</span>
   <div class="apk-banner-text">
     <div class="apk-banner-title">baccPRO est disponible sur Android !</div>
-    <div class="apk-banner-sub">Télécharger l'APK v2.2.1 (7,3 Mo)</div>
+    <div class="apk-banner-sub">Télécharger l'APK v2.2.2 (7,3 Mo)</div>
   </div>
-  <a class="apk-banner-btn" href="https://github.com/widgerestimable93/baccpro/releases/download/v2.2.1/Baccpro.apk" target="_blank" rel="noopener" onclick="openApkDownload(event)">⬇️ APK</a>
+  <a class="apk-banner-btn" href="https://github.com/widgerestimable93/baccpro/releases/download/v2.2.2/baccPRO-2.2.2.apk" target="_blank" rel="noopener" onclick="openApkDownload(event)">⬇️ APK</a>
   <button class="apk-banner-close" onclick="closeApkBanner()" title="Fermer">✕</button>
 </div>
 
@@ -9135,6 +9135,23 @@ window.addEventListener('online',_syncCourseProgressQueue);
     if(pageId==='courses')loadCourseLibrary(1);
   };
 })();</script>
+<script>
+(function(){
+  async function syncLatestApk(){
+    try {
+      var response=await fetch('https://api.github.com/repos/widgerestimable93/baccpro/releases/latest');
+      if(!response.ok)return;
+      var release=await response.json();
+      var apk=(release.assets||[]).find(function(a){return /\.apk$/i.test(a.name);});
+      if(!apk || !apk.browser_download_url)return;
+      document.querySelectorAll('.apk-banner-btn').forEach(function(a){a.href=apk.browser_download_url;});
+      var size=apk.size ? ' ('+(apk.size/1048576).toFixed(1).replace('.',',')+' Mo)' : '';
+      document.querySelectorAll('.apk-banner-sub').forEach(function(el){el.textContent="Télécharger l’APK "+release.tag_name+size;});
+    } catch(e) { /* Le lien de la version publiée reste disponible. */ }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',syncLatestApk);else syncLatestApk();
+})();
+</script>
 </body>
 </html>
 
