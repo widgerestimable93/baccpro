@@ -1418,6 +1418,203 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
 .course-illustrations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:16px}.course-illustration{margin:0;overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--card-h)}.course-illustration img{display:block;width:100%;max-height:420px;object-fit:contain;background:rgba(0,0,0,.08)}.course-illustration figcaption{padding:10px 12px;color:var(--text2);font-size:.82rem;line-height:1.5}
 @media(max-width:520px){.course-day-card{padding:15px}.course-reader,.course-library{padding:14px}.course-block{padding:15px}.course-day-actions .btn{flex:1}}
 </style>
+
+<style id="baccpro-motion-design">
+/* BaccPRO : surfaces, hiérarchie et animations légères */
+:root{--motion-fast:180ms;--motion-ease:cubic-bezier(.2,.8,.2,1);--surface-radius:22px}
+[data-theme="dark"]{--bg:#091321;--bg2:#11243a;--bg3:#18324c;--card:rgba(169,203,244,.055);--card-h:rgba(56,155,255,.13);--border:rgba(124,184,255,.19);--border2:rgba(155,192,235,.13);--text:#f2f7ff;--text2:#a9bdd5;--text3:#8299b2;--blue:#2865d7;--blue2:#287feb;--blue3:#57a4ff;--accent:#4ee4ed;--nav:rgba(12,27,45,.94);--hero:radial-gradient(ellipse at 50% 0,rgba(44,113,219,.3),transparent 67%)}
+body{font-family:Inter,system-ui,-apple-system,sans-serif}
+.nav{min-height:64px;border-bottom:1px solid var(--border);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.nav-logo{letter-spacing:-.065em;font-size:clamp(1.35rem,5vw,1.8rem)}
+.page.active{animation:screenEnter .28s var(--motion-ease) both}
+@keyframes screenEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.dash-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--border);border-radius:28px;margin:16px var(--pad) 0;padding:clamp(20px,5vw,36px);background:linear-gradient(125deg,#173a70 0%,#112740 53%,#10213a 100%);color:#f4f8ff;box-shadow:0 12px 32px rgba(0,0,0,.16)}
+.dash-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 90% 12%,rgba(75,213,255,.26),transparent 48%),linear-gradient(115deg,transparent 45%,rgba(127,164,255,.08));}
+.dash-hero .dash-greeting,.dash-hero .xp-bar-label,.dash-hero .stat-label{color:#b8cce4}
+.dash-hero .dash-username{position:relative;z-index:2;max-width:calc(100% - 108px);overflow-wrap:anywhere;font-size:clamp(1.4rem,5.5vw,2.2rem);letter-spacing:-.045em;margin-bottom:14px;color:#fff}
+.dash-hero .dash-greeting,.dash-hero .streak-display{position:relative;z-index:2}
+.dash-hero .stat-card{background:rgba(255,255,255,.075);border:1px solid rgba(193,220,255,.16);border-radius:17px;backdrop-filter:blur(8px)}
+.dash-hero .stat-value{color:#72f0ef;letter-spacing:-.045em}
+.dash-art{position:absolute;top:7px;right:9px;width:clamp(94px,28vw,180px);height:auto;pointer-events:none;z-index:0}
+.dash-art .art-book{transform-origin:80px 78px;animation:bookFloat 5s ease-in-out infinite}
+.dash-art .art-orbit{transform-origin:80px 78px;animation:orbitTurn 22s linear infinite}
+.dash-art .art-star{animation:starGlow 3s ease-in-out infinite}
+@keyframes bookFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes orbitTurn{to{transform:rotate(360deg)}}
+@keyframes starGlow{50%{opacity:.4}}
+.dash-body{padding-top:20px}
+.section-title{letter-spacing:.09em;font-size:.72rem;color:var(--text2)}
+.action-card,.course-day-card,.home-feat,.stat-section,.auth-box{border-radius:var(--surface-radius);border:1px solid var(--border);box-shadow:0 5px 18px rgba(0,0,0,.065)}
+.action-card{min-height:74px;transition:transform var(--motion-fast) var(--motion-ease),background var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast)}
+.action-card:hover,.action-card:active{transform:translateY(-2px);border-color:var(--blue3);box-shadow:0 8px 22px rgba(34,102,210,.16)}
+.action-icon{width:46px;height:46px;border-radius:15px;transition:transform var(--motion-fast) var(--motion-ease)}
+.action-card:active .action-icon{transform:scale(.92)}
+.action-title{font-size:1rem;letter-spacing:-.025em}
+.action-desc{font-size:.78rem;line-height:1.45}
+.btn,.form-input,.form-select{border-radius:15px}
+.btn{transition:transform var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast),background var(--motion-fast)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(120deg,#2865d7,#298df1);box-shadow:0 5px 16px rgba(40,101,215,.28)}
+.btn:focus-visible,.action-card:focus-visible,.dock-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.course-day-card{background:linear-gradient(125deg,rgba(48,111,224,.20),rgba(55,207,220,.07));padding:20px}
+.auth-box{background:var(--bg2)}
+.page-header{border-bottom:1px solid var(--border);background:var(--nav);backdrop-filter:blur(16px)}
+.page-title{font-size:1.12rem;letter-spacing:-.035em}
+.quiz-header,.quiz-footer{background:var(--nav);backdrop-filter:blur(14px)}
+.q-text{font-size:clamp(1.06rem,3.6vw,1.4rem);line-height:1.45;letter-spacing:-.025em}
+.choice-btn{min-height:54px;border-radius:17px;border:1px solid var(--border);transition:background var(--motion-fast),border-color var(--motion-fast),transform var(--motion-fast)}
+.choice-btn:active:not(:disabled){transform:scale(.985)}
+.choice-letter{border-radius:11px;background:var(--card-h)}
+.choice-btn.correct,.choice-btn.wrong{border-width:1.5px}
+.form-input:focus,.form-select:focus{box-shadow:0 0 0 3px rgba(65,150,255,.15)}
+.history-item,.answer-item,.course-library-card,.course-block{border-radius:18px}
+.results-hero{background:var(--hero),var(--bg)}
+.dashboard-dock{display:none}
+@media(max-width:599px){
+ #page-dashboard .dash-body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+ .dashboard-dock{position:fixed;display:flex;z-index:120;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:12px;right:12px;padding:6px;gap:4px;border-radius:23px;background:var(--nav);border:1px solid var(--border);box-shadow:0 8px 30px rgba(0,0,0,.28);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ .dock-btn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:17px;background:transparent;color:var(--text2);padding:7px 2px;font:600 .65rem Inter,system-ui,sans-serif;cursor:pointer}
+ .dock-btn span{font-size:1.12rem;line-height:1.2}
+ .dock-btn svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .dock-btn[aria-current="page"]{background:var(--card-h);color:var(--accent)}
+}
+@media(min-width:800px){.dash-hero{padding:34px 38px}.dash-hero .dash-username{max-width:70%}.dash-art{right:30px;top:0}.dash-body{padding-top:26px}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+<style id="profile-controls-style">
+.profile-entry{border:0;cursor:pointer;font:inherit;font-weight:700;transition:transform .18s ease,box-shadow .18s ease}
+.profile-entry:active{transform:scale(.93)}
+.profile-entry:focus-visible,.profile-control:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.profile-controls{display:grid;gap:9px;margin:0 0 22px}
+.profile-controls h2{font-family:Syne,system-ui,sans-serif;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:0 0 4px}
+.profile-control{display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:13px 15px;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--text);cursor:pointer;transition:transform .18s ease,background .18s ease}
+.profile-control:active{transform:scale(.985);background:var(--card-h)}
+.profile-control-icon{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;border-radius:14px;background:var(--card-h);color:var(--blue3)}
+.profile-control-icon svg{width:22px;height:22px}
+.profile-control-text{display:grid;gap:3px;flex:1}
+.profile-control-text strong{font:700 .95rem Syne,system-ui,sans-serif}
+.profile-control-text small{font-size:.76rem;color:var(--text2)}
+.profile-control-logout .profile-control-icon,.profile-control-logout strong{color:var(--err)}
+@media(prefers-reduced-motion:reduce){.profile-control,.profile-entry{transition:none}}
+</style>
+<style id="futuristic-config">
+/* Palette sombre graphite et accents cyan. */
+[data-theme="dark"]{--bg:#0b111a;--bg2:#121e2b;--bg3:#192838;--text:#f0f5fa;--text2:#aab9ca;--text3:#788da4;--accent:#65e3ed;--blue3:#70adff;--card:rgba(162,190,220,.05);--card-h:rgba(91,186,234,.11);--border:rgba(137,179,217,.18);--border2:rgba(153,184,213,.13);--nav:rgba(13,22,33,.95)}
+.dash-art{color:var(--accent);opacity:.8}
+[data-theme="dark"] .dash-hero{background:linear-gradient(120deg,#152538,#101d2b 65%,#101b27)}
+[data-theme="dark"] .dash-hero::before{background:radial-gradient(ellipse at 90% 12%,rgba(64,185,209,.14),transparent 48%),linear-gradient(115deg,transparent 45%,rgba(127,164,255,.04))}
+.dash-art .art-book{animation:bookFloat 7s ease-in-out infinite}
+.dash-art .art-orbit{animation:orbitTurn 32s linear infinite}
+/* Configuration : surfaces sobres, grille et accents lumineux. */
+#page-quiz-config{--cfg-line:rgba(151,181,215,.18);--cfg-surface:rgba(145,175,215,.045);--cfg-active:rgba(62,203,235,.095);background:var(--bg)}
+#page-quiz-config .page-header{padding:12px max(var(--pad),calc((100vw - 1180px)/2));gap:12px}
+#page-quiz-config .page-title{font-family:Inter,system-ui,sans-serif;font-weight:650;font-size:.92rem;letter-spacing:-.02em}
+#page-quiz-config .config-body{width:min(1180px,100%);margin:0 auto;padding:clamp(18px,3vw,38px) var(--pad) 36px;overflow:visible}
+.config-intro{margin:0 0 clamp(22px,3vw,36px)}
+.config-kicker{display:block;color:var(--accent);font:650 .68rem Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px}
+.config-intro h1{font-family:Inter,system-ui,sans-serif;font-size:clamp(1.65rem,3.4vw,2.65rem);font-weight:650;letter-spacing:-.055em;line-height:1.12;color:var(--text)}
+.config-intro p{font-size:.92rem;color:var(--text2);margin-top:7px;line-height:1.5}
+.config-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,38px);align-items:start}
+.config-subjects,.config-options{min-width:0}
+#page-quiz-config .section-title{font:650 .74rem Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--text2);margin:0 0 12px}
+#page-quiz-config .matiere-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#page-quiz-config .matiere-btn{display:flex;align-items:center;gap:12px;text-align:left;min-height:62px;padding:12px 14px;border:1px solid var(--cfg-line);border-radius:15px;background:var(--cfg-surface);color:var(--text);font:600 .92rem Inter,system-ui,sans-serif;transition:background .18s,border-color .18s,transform .18s}
+#page-quiz-config .m-icon,#page-quiz-config .mode-icon{display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;margin:0;border-radius:10px;background:var(--card-h);color:var(--blue3)}
+#page-quiz-config .m-icon svg,#page-quiz-config .mode-icon svg{width:21px;height:21px}
+#page-quiz-config .matiere-btn.selected,#page-quiz-config .mode-btn.selected{border-color:var(--accent);background:var(--cfg-active);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+#page-quiz-config .selected .m-icon,#page-quiz-config .selected .mode-icon{color:var(--accent);background:var(--cfg-active)}
+#page-quiz-config .config-options{display:flex;flex-direction:column;gap:20px;padding:clamp(16px,2vw,24px);border:1px solid var(--cfg-line);border-radius:22px;background:var(--cfg-surface)}
+#page-quiz-config .config-options .form-group,#page-quiz-config .config-options > div{margin:0!important}
+#page-quiz-config .niveau-btns{gap:6px}
+#page-quiz-config .niveau-btn{border:1px solid var(--cfg-line);border-radius:10px;padding:9px 12px;color:var(--text2);font:600 .8rem Inter,system-ui,sans-serif}
+#page-quiz-config .niveau-btn.selected{border-color:var(--accent);background:var(--cfg-active);color:var(--accent)}
+#page-quiz-config .qty-selector{gap:0;border:1px solid var(--cfg-line);border-radius:12px;width:max-content;overflow:hidden}
+#page-quiz-config .qty-btn{width:40px;height:38px;border:0;border-radius:0;background:var(--cfg-surface)}
+#page-quiz-config .qty-value{min-width:48px;text-align:center;font:650 1.05rem Inter,system-ui,sans-serif}
+#page-quiz-config .mode-grid{grid-template-columns:1fr;gap:7px;margin:0}
+#page-quiz-config .mode-btn{display:grid;grid-template-columns:32px 1fr;grid-template-rows:auto auto;column-gap:11px;align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--cfg-line);border-radius:13px;background:var(--cfg-surface);color:var(--text);font:600 .9rem Inter,system-ui,sans-serif}
+#page-quiz-config .mode-icon{grid-row:1 / 3;width:32px;height:32px}
+#page-quiz-config .mode-label{font:400 .73rem Inter,system-ui,sans-serif;color:var(--text2)}
+#page-quiz-config .config-launch{margin:0!important;min-height:48px;border-radius:13px;font:650 .94rem Inter,system-ui,sans-serif;justify-content:space-between;padding:12px 16px!important}
+#page-quiz-config button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.quiz-config-view #apk-banner{display:none!important}
+@media(hover:hover){#page-quiz-config .matiere-btn:hover,#page-quiz-config .mode-btn:hover{border-color:var(--accent);transform:translateY(-1px)}}
+@media(max-width:760px){.config-layout{grid-template-columns:1fr;gap:20px}#page-quiz-config .config-options{padding:16px;gap:18px}}
+@media(max-width:370px){#page-quiz-config .matiere-btn{gap:7px;padding:9px 7px;font-size:.8rem}#page-quiz-config .m-icon{width:27px;height:27px}}
+@media(prefers-reduced-motion:reduce){#page-quiz-config *{transition:none!important;animation:none!important}}
+</style>
+<style>
+/* Lecture du quiz */
+#page-quiz{height:100dvh;min-height:0;overflow:hidden;--quiz-width:850px}
+#page-quiz .quiz-header,#page-quiz .quiz-footer{padding-inline:max(16px,calc((100vw - var(--quiz-width))/2));flex-shrink:0}
+#page-quiz .quiz-header{gap:10px;border-bottom:1px solid var(--border);padding-block:12px}
+#page-quiz .quiz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(22px,4vw,42px) max(16px,calc((100vw - var(--quiz-width))/2));scrollbar-gutter:stable}
+#page-quiz .q-matiere-tag{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:6px 12px;font:600 12px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--card);color:var(--accent2);border:1px solid var(--border);margin-bottom:16px}
+#page-quiz .q-text{font-family:system-ui,sans-serif;font-size:clamp(22px,3vw,32px);font-weight:650;line-height:1.32;letter-spacing:-.025em;color:var(--text);margin:0 0 24px;overflow-wrap:anywhere}
+#page-quiz .choices{display:grid;gap:10px;margin:0}
+#page-quiz .choice-btn{min-height:64px;padding:12px 16px;gap:14px;border-radius:15px;background:var(--card);border:1px solid var(--border);font:500 clamp(16px,1.7vw,18px)/1.5 system-ui,sans-serif;text-align:left;transition:background .16s,border-color .16s;overflow-wrap:anywhere}
+#page-quiz .choice-letter{width:34px;height:34px;border-radius:10px;background:var(--card-h);font:650 14px/1 system-ui,sans-serif;display:grid;place-items:center}
+#page-quiz .choice-btn:hover:not(:disabled),#page-quiz .choice-btn:focus-visible{border-color:var(--accent2);background:var(--card-h)}
+#page-quiz button:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
+#page-quiz .choice-btn.correct{border-color:var(--ok);background:rgba(0,180,110,.12);color:var(--text)}
+#page-quiz .choice-btn.wrong{border-color:var(--err);background:rgba(240,65,85,.10);color:var(--text)}
+#page-quiz .choice-btn.correct::after,#page-quiz .choice-btn.wrong::after{margin-left:auto;font-size:12px;font-weight:700;white-space:nowrap}
+#page-quiz .choice-btn.correct::after{content:'✓ Correct';color:var(--ok)}
+#page-quiz .choice-btn.wrong::after{content:'✕ Incorrect';color:var(--err)}
+#page-quiz .expl-box{margin-top:22px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--card)}
+#page-quiz .expl-header{padding:15px 18px;background:var(--nav)}
+#page-quiz .expl-title{font:650 17px/1.4 system-ui,sans-serif;letter-spacing:0;color:var(--text)}
+#page-quiz .expl-body{padding:18px;font:400 17px/1.7 system-ui,sans-serif;color:var(--text)}
+#page-quiz .expl-correct-answer,#page-quiz .expl-footer,#page-quiz .expl-voice{padding:13px 18px}
+#page-quiz .expl-voice{border-top:1px solid var(--border)}
+#page-quiz .expl-voice button{min-height:42px}
+#page-quiz .quiz-footer{padding-block:10px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+#page-quiz .quiz-footer .btn{width:100%;min-height:48px;border-radius:13px;font-family:system-ui,sans-serif;font-weight:650}
+@media(max-width:540px){
+ #page-quiz .quiz-header{gap:6px;padding-inline:10px}
+ #page-quiz .quiz-body{padding:20px 14px}
+ #page-quiz .choice-btn{padding:10px 12px;gap:10px;min-height:58px}
+ #page-quiz .choice-btn.correct::after,#page-quiz .choice-btn.wrong::after{font-size:0}
+ #page-quiz .choice-btn.correct::after{content:'✓';font-size:16px}
+ #page-quiz .choice-btn.wrong::after{content:'✕';font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){#page-quiz *,#page-quiz *::before,#page-quiz *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Palette BaccPRO et couleurs des matières */
+#page-quiz{background:var(--hero),radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 55%),var(--bg,#0A1628)}
+#page-quiz .quiz-header{background:linear-gradient(115deg,var(--nav),color-mix(in srgb,var(--blue) 20%,var(--bg2,#102239)));border-bottom-color:color-mix(in srgb,var(--accent) 22%,transparent)}
+#page-quiz .progress-fill{background:linear-gradient(90deg,var(--blue,#1565C0),var(--accent,#00E5FF),var(--accent2,#FFD600));border-radius:99px}
+#page-quiz .q-matiere-tag{--subject:var(--accent,#00E5FF);color:var(--subject);border-color:color-mix(in srgb,var(--subject) 32%,transparent);background:color-mix(in srgb,var(--subject) 12%,var(--bg2,#102239))}
+#page-quiz .mat-svt,#page-quiz .mat-svtbio,#page-quiz .mat-svtgeo{--subject:#43d99a}
+#page-quiz .mat-maths{--subject:#64adff}
+#page-quiz .mat-chimie{--subject:#ffc34d}
+#page-quiz .mat-philo,#page-quiz .mat-philosophie{--subject:#c69aff}
+#page-quiz .mat-physique{--subject:#36d6ee}
+#page-quiz .mat-economie,#page-quiz .mat-économie{--subject:#f7ce43}
+#page-quiz .mat-scsociales,#page-quiz .mat-sciencessociales{--subject:#ff946d}
+#page-quiz .expl-header{background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 15%,var(--bg2,#102239)),color-mix(in srgb,var(--blue,#1565C0) 18%,var(--bg2,#102239)));border-bottom:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+#page-quiz .expl-icon{color:var(--accent)}
+#page-quiz .quiz-footer .btn,#page-quiz .voice-primary{background:linear-gradient(115deg,var(--blue,#1565C0),var(--blue2,#1E88E5));color:white}
+[data-theme="light"] #page-quiz .q-matiere-tag{color:color-mix(in srgb,var(--subject) 53%,#102239);background:color-mix(in srgb,var(--subject) 15%,white)}
+</style>
+<style>
+/* Harmonisation des quatre thèmes BaccPRO */
+[data-theme="dark"]{--bg:#0b1424;--bg2:#11243b;--bg3:#1a3050;--text:#f2f7ff;--text2:#afc1d8;--text3:#879db7;--blue:#245bc4;--blue2:#277de1;--blue3:#70aaff;--accent:#54e3ef;--accent2:#ffd166;--nav:rgba(13,28,47,.96);--card:rgba(162,195,242,.065);--card-h:rgba(69,155,255,.14);--border:rgba(127,178,240,.2);--border2:rgba(160,193,230,.14);--ok:#42d99a;--err:#ff7185;--hero:radial-gradient(ellipse at 50% 0,rgba(42,103,207,.3),transparent 65%);--theme-hero:linear-gradient(120deg,#18376a,#143253 55%,#17434b);--glow:rgba(84,227,239,.19)}
+[data-theme="light"]{--bg:#f1f5fc;--bg2:#fff;--bg3:#e4edf9;--text:#13243a;--text2:#465d77;--text3:#586e86;--blue:#245bc4;--blue2:#236fce;--blue3:#245fc0;--accent:#007a8a;--accent2:#945700;--nav:rgba(255,255,255,.97);--card:#fff;--card-h:#e8f1ff;--border:#cbd9eb;--border2:#d6e0ed;--ok:#187343;--err:#b4233d;--hero:radial-gradient(ellipse at 50% 0,rgba(52,113,215,.1),transparent 65%);--theme-hero:linear-gradient(120deg,#244e9a,#255e99 55%,#176573);--glow:rgba(36,91,196,.12)}
+[data-theme="ocean"]{--bg:#071c2b;--bg2:#0b2b3c;--bg3:#104457;--text:#eafaff;--text2:#a4cbd5;--text3:#82a9b8;--blue:#00667a;--blue2:#007e91;--blue3:#56c8e8;--accent:#49e1dd;--accent2:#9ee5bd;--nav:rgba(8,32,47,.96);--card:rgba(104,213,230,.06);--card-h:rgba(73,225,221,.13);--border:rgba(91,204,218,.23);--border2:rgba(133,202,217,.14);--ok:#58dca7;--err:#ff8189;--hero:radial-gradient(ellipse at 50% 0,rgba(0,126,145,.32),transparent 65%);--theme-hero:linear-gradient(120deg,#10445e,#0c4052 55%,#105952);--glow:rgba(73,225,221,.18)}
+[data-theme="sunset"]{--bg:#1d1027;--bg2:#2b1837;--bg3:#40204a;--text:#fff0f7;--text2:#d8b4c9;--text3:#b28da6;--blue:#92396f;--blue2:#b44283;--blue3:#ec8ac1;--accent:#ff83b5;--accent2:#ffd166;--nav:rgba(34,18,43,.96);--card:rgba(240,153,202,.065);--card-h:rgba(255,131,181,.13);--border:rgba(236,138,193,.22);--border2:rgba(225,161,203,.15);--ok:#70dba4;--err:#ff7587;--hero:radial-gradient(ellipse at 50% 0,rgba(160,55,119,.33),transparent 65%);--theme-hero:linear-gradient(120deg,#54244f,#652852 55%,#784040);--glow:rgba(255,131,181,.18)}
+body{background:var(--hero),var(--bg)}
+.dash-hero,[data-theme="dark"] .dash-hero{background:var(--theme-hero);border-color:var(--border)}
+.dash-hero::before,[data-theme="dark"] .dash-hero::before{background:radial-gradient(ellipse at 95% 0,var(--glow),transparent 55%);pointer-events:none}
+.btn-primary,.btn-accent{background:linear-gradient(115deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 5px 16px var(--glow)}
+.home-title .grad{background:linear-gradient(115deg,var(--blue3),var(--accent));-webkit-background-clip:text;background-clip:text}
+.theme-btn{background:var(--card);color:var(--text);transition:border-color .18s,background .18s,transform .18s}
+.theme-btn:hover,.theme-btn.active{border-color:var(--accent);background:var(--card-h)}
+.theme-dots{gap:6px}.theme-dot{width:16px;height:16px;border:1px solid var(--border2)}
+.theme-btn.active .theme-name{color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.theme-btn{transition:none}}
+</style>
 </head>
 <body>
 <audio id="bg-music" loop preload="none" style="display:none">
@@ -1549,7 +1746,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div style="padding:var(--pad) var(--pad) 0;display:flex;justify-content:space-between;align-items:center">
     <div class="nav-logo">bacc<span>PRO</span></div>
     <div style="display:flex;align-items:center;gap:8px">
-      <button class="settings-btn" type="button" onclick="openSettings()" title="Thèmes et paramètres" aria-label="Thèmes et paramètres">⚙️</button>
       <button class="btn btn-outline btn-sm" onclick="showPage('auth')">Connexion</button>
     </div>
   </div>
@@ -1567,7 +1763,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
       <div class="home-feat"><div class="icon">📊</div><div class="label">Suivi progrès</div></div>
     </div>
     <div style="display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:20px;font-size:.78rem">
-      <button class="btn btn-ghost btn-sm" type="button" onclick="openSettings()">🎨 Choisir un thème</button>
       <a href="./conditions.html" style="color:var(--text2);text-decoration:underline;text-underline-offset:3px">Conditions d’utilisation</a>
     </div>
   </div>
@@ -1628,16 +1823,21 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <nav class="nav">
     <div class="nav-logo">bacc<span>PRO</span></div>
     <div class="nav-right">
-      <button class="fs-toggle-btn" onclick="FullScreen.toggle()" title="Plein écran">⛶</button>
-      <button class="settings-btn" onclick="openSettings()" title="Paramètres">⚙️</button>
       <div class="nav-user">
-        <div class="avatar" id="dash-avatar" onclick="showPage('profile')" title="Mon profil">?</div>
+        <button type="button" class="avatar profile-entry" id="dash-avatar" onclick="showPage('profile')" aria-label="Ouvrir mon profil" title="Mon profil">?</button>
         <span class="nav-name" id="dash-email-nav">—</span>
       </div>
-      <button class="btn-logout" onclick="doLogout()">Déco.</button>
     </div>
   </nav>
-  <div class="dash-hero">
+  <div class="dash-hero"><svg class="dash-art" viewBox="0 0 160 150" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<g class="art-orbit" fill="none" stroke="currentColor" stroke-width="1" opacity=".45">
+ <circle cx="80" cy="75" r="59" stroke-dasharray="2 5"/><circle cx="80" cy="75" r="49" opacity=".55"/>
+ <circle cx="80" cy="16" r="2.5" fill="currentColor" stroke="none"/>
+</g>
+<g class="art-book" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+ <path d="m36 66 44-23 44 23-44 23-44-23Zm0 10 44 23 44-23M36 86l44 23 44-23"/>
+ <path d="M80 89v20M49 59l44 23m-31-30 44 23" opacity=".55"/>
+</g></svg>
     <div class="dash-greeting">Bienvenue 👋</div>
     <div class="dash-username" id="dash-username">—</div>
     <div class="streak-display" id="dash-streak">🔥 <span id="dash-streak-val">0</span> jour(s) consécutif(s)</div>
@@ -1651,6 +1851,12 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
       <div class="stat-card"><div class="stat-value" id="stat-best">0</div><div class="stat-label">Meilleur</div></div>
     </div>
   </div>
+<nav class="dashboard-dock" aria-label="Navigation rapide">
+<button class="dock-btn" type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10h-6v-6H9v6H3Z"/></svg>Accueil</button>
+<button class="dock-btn" type="button" onclick="showPage('courses')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 3 5v13q5-2 9 1 4-3 9-1V5q-5-2-9 1Zm0 0v13"/></svg>Cours</button>
+<button class="dock-btn" type="button" onclick="showPage('quiz-config','normal')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7Z"/></svg>Quiz</button>
+<button class="dock-btn" type="button" onclick="showPage('profile')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/></svg>Profil</button>
+</nav>
   <div class="dash-body">
 <section class="course-day-card" id="course-day-card" aria-labelledby="course-day-heading">
       <div class="course-day-top"><div><div class="course-eyebrow">📚 TON PARCOURS</div><h2 id="course-day-heading">Cours du jour</h2></div><span class="course-day-mark">DU JOUR</span></div>
@@ -1723,7 +1929,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div class="page-header">
     <button class="back-btn" type="button" onclick="showPage('dashboard')" aria-label="Retour">←</button>
     <div class="page-title">Cours du jour</div>
-    <div style="margin-left:auto"><button class="settings-btn" type="button" onclick="openSettings()" aria-label="Paramètres">⚙️</button></div>
+    
   </div>
   <main class="course-reader" id="course-reader" aria-live="polite">
     <div class="course-reader-state">Choisis un cours pour commencer.</div>
@@ -1751,33 +1957,36 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div class="page-header">
     <button class="back-btn" onclick="showPage('dashboard')">←</button>
     <div class="page-title" id="config-title">Configurer le quiz</div>
-    <div style="margin-left:auto"><button class="settings-btn" onclick="openSettings()">⚙️</button></div>
+    
   </div>
   <div class="config-body">
+    <header class="config-intro"><span class="config-kicker">Entraînement</span><h1>Préparer mon quiz</h1><p>Choisis tes paramètres pour cette session.</p></header>
+    <div class="config-layout"><div class="config-subjects">
 
     <!-- MATIÈRE -->
     <div class="form-group">
       <div class="section-title">Matière</div>
       <div class="matiere-grid">
-        <button class="matiere-btn selected" data-matiere="toutes"      onclick="selectMatiere(this)"><span class="m-icon">🌟</span>Toutes</button>
-        <button class="matiere-btn"          data-matiere="Maths"       onclick="selectMatiere(this)"><span class="m-icon">📐</span>Maths</button>
-        <button class="matiere-btn"          data-matiere="Chimie"      onclick="selectMatiere(this)"><span class="m-icon">⚗️</span>Chimie</button>
-        <button class="matiere-btn"          data-matiere="Physique"    onclick="selectMatiere(this)"><span class="m-icon">⚛️</span>Physique</button>
-        <button class="matiere-btn"          data-matiere="SVT"         onclick="selectMatiere(this)"><span class="m-icon">🌿</span>SVT</button>
-        <button class="matiere-btn"          data-matiere="Philo"       onclick="selectMatiere(this)"><span class="m-icon">🧠</span>Philo</button>
-        <button class="matiere-btn"          data-matiere="Économie"    onclick="selectMatiere(this)"><span class="m-icon">💰</span>Économie</button>
-        <button class="matiere-btn"          data-matiere="Sc. Sociales" onclick="selectMatiere(this)"><span class="m-icon">🌍</span>Sc. Sociales</button>
+        <button class="matiere-btn selected" data-matiere="toutes"      onclick="selectMatiere(this)"><span class="m-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span>Toutes</button>
+        <button class="matiere-btn"          data-matiere="Maths"       onclick="selectMatiere(this)"><span class="m-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4v16H4Zm7-3h6v-6"/><path d="m8 16 2 2m2-6 2 2"/></svg></span>Maths</button>
+        <button class="matiere-btn"          data-matiere="Chimie"      onclick="selectMatiere(this)"><span class="m-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M7 16h10"/></svg></span>Chimie</button>
+        <button class="matiere-btn"          data-matiere="Physique"    onclick="selectMatiere(this)"><span class="m-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>Physique</button>
+        <button class="matiere-btn"          data-matiere="SVT"         onclick="selectMatiere(this)"><span class="m-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 3C9 3 4 8 5 16c7 5 16-1 15-13ZM4 21c3-7 8-11 13-14"/></svg></span>SVT</button>
+        <button class="matiere-btn"          data-matiere="Philo"       onclick="selectMatiere(this)"><span class="m-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6l2 2 2-2h6v14h-6l-2 2-2-2H4V5Zm8 2v14"/></svg></span>Philo</button>
+        <button class="matiere-btn"          data-matiere="Économie"    onclick="selectMatiere(this)"><span class="m-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16v-4m6 4V8m6 8V4M4 9l5-4 4 2 6-5"/></svg></span>Économie</button>
+        <button class="matiere-btn"          data-matiere="Sc. Sociales" onclick="selectMatiere(this)"><span class="m-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18"/></svg></span>Sc. Sociales</button>
       </div>
     </div>
 
+    </div><div class="config-options">
     <!-- NIVEAU — règle automatiquement questions + temps -->
     <div class="form-group" style="margin-top:20px">
       <div class="section-title">Niveau</div>
       <div class="niveau-btns">
-        <button class="niveau-btn selected" data-niveau="tous"      onclick="selectNiveau(this)">⭐ Tous</button>
-        <button class="niveau-btn"          data-niveau="facile"    onclick="selectNiveau(this)">🟢 Facile</button>
-        <button class="niveau-btn"          data-niveau="moyen"     onclick="selectNiveau(this)">🟡 Moyen</button>
-        <button class="niveau-btn"          data-niveau="difficile" onclick="selectNiveau(this)">🔴 Difficile</button>
+        <button class="niveau-btn selected" data-niveau="tous"      onclick="selectNiveau(this)">Tous</button>
+        <button class="niveau-btn"          data-niveau="facile"    onclick="selectNiveau(this)">Facile</button>
+        <button class="niveau-btn"          data-niveau="moyen"     onclick="selectNiveau(this)">Moyen</button>
+        <button class="niveau-btn"          data-niveau="difficile" onclick="selectNiveau(this)">Difficile</button>
       </div>
     </div>
 
@@ -1808,36 +2017,37 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
       <div class="form-group">
         <div class="section-title">Nombre de questions</div>
         <div class="qty-selector">
-          <button class="qty-btn" onclick="changeQty(-5)">−</button>
+          <button class="qty-btn" type="button" aria-label="Retirer 5 questions" onclick="changeQty(-5)">−</button>
           <div class="qty-value" id="qty-display">10</div>
-          <button class="qty-btn" onclick="changeQty(5)">+</button>
+          <button class="qty-btn" type="button" aria-label="Ajouter 5 questions" onclick="changeQty(5)">+</button>
         </div>
       </div>
     </div>
 
     <!-- MODE DE JEU -->
     <div class="form-group" style="margin-top:20px">
-      <div class="section-title">🎮 Mode de jeu</div>
+      <div class="section-title">Mode de jeu</div>
       <div class="mode-grid">
         <button class="mode-btn selected" data-mode="survie" onclick="selectGameMode(this)">
-          <span class="mode-icon">❤️</span>
+          <span class="mode-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></svg></span>
           <span>Survie</span>
           <span class="mode-label">3 vies</span>
         </button>
         <button class="mode-btn" data-mode="examen" onclick="selectGameMode(this)">
-          <span class="mode-icon">📋</span>
+          <span class="mode-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h6"/></svg></span>
           <span>Examen</span>
           <span class="mode-label">Sans vies</span>
         </button>
         <button class="mode-btn" data-mode="mort_subite" id="mode-btn-mort-subite" onclick="selectGameMode(this)">
-          <span class="mode-icon">💀</span>
+          <span class="mode-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h7l-1 8 10-13h-7l0-7Z"/></svg></span>
           <span>Mort subite</span>
           <span class="mode-label">1 erreur = fin</span>
         </button>
       </div>
     </div>
 
-    <button class="btn btn-primary" onclick="startQuiz()" style="margin-top:24px;width:100%;padding:14px">🚀 Lancer le quiz</button>
+    <button class="btn btn-primary config-launch" type="button" onclick="startQuiz()">Lancer le quiz <span aria-hidden="true">→</span></button>
+    </div></div>
   </div>
 </div>
 
@@ -1935,7 +2145,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div class="page-header">
     <button class="back-btn" onclick="showPage('dashboard')">←</button>
     <div class="page-title">Mon historique</div>
-    <div style="margin-left:auto"><button class="settings-btn" onclick="openSettings()">⚙️</button></div>
+    
   </div>
   <div class="history-list" id="history-list">
     <div class="empty-state"><div class="empty-icon">📭</div><div>Aucun quiz encore joué.</div></div>
@@ -1947,7 +2157,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div class="page-header">
     <button class="back-btn" onclick="showPage('dashboard')">←</button>
     <div class="page-title">⚠️ Mes erreurs</div>
-    <div style="margin-left:auto"><button class="settings-btn" onclick="openSettings()">⚙️</button></div>
+    
   </div>
   <div style="padding:12px var(--pad) 0">
     <p style="font-size:.8rem;color:var(--text2);line-height:1.5">Questions ratées ces 30 derniers jours. Réessaie-les pour les maîtriser !</p>
@@ -1992,7 +2202,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div class="page-header">
     <button class="back-btn" onclick="showPage('dashboard')">←</button>
     <div class="page-title">📊 Mes statistiques</div>
-    <div style="margin-left:auto"><button class="settings-btn" onclick="openSettings()">⚙️</button></div>
+    
   </div>
   <div class="stats-body">
     <div class="stat-section">
@@ -2041,7 +2251,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div class="page-header">
     <button class="back-btn" onclick="showPage('dashboard')">←</button>
     <div class="page-title">🏆 Leaderboard</div>
-    <div style="margin-left:auto"><button class="settings-btn" onclick="openSettings()">⚙️</button></div>
+    
   </div>
   <div class="lb-body">
     <div class="lb-podium" id="lb-podium"></div>
@@ -2055,7 +2265,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div class="page-header">
     <button class="back-btn" onclick="showPage('dashboard')">←</button>
     <div class="page-title">🎬 Vidéothèque</div>
-    <div style="margin-left:auto"><button class="settings-btn" onclick="openSettings()">⚙️</button></div>
+    
   </div>
   <div style="padding:var(--pad);width:100%;max-width:1100px;margin:0 auto">
     <p style="color:var(--text2);margin-bottom:14px">Révise gratuitement avec des cours, exercices corrigés et résumés vidéo.</p>
@@ -2086,7 +2296,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
   <div class="page-header">
     <button class="back-btn" onclick="showPage('dashboard')">←</button>
     <div class="page-title">👤 Mon profil</div>
-    <div style="margin-left:auto"><button class="settings-btn" onclick="openSettings()">⚙️</button></div>
+    
   </div>
   <div class="profile-hero">
     <div class="profile-avatar-big" id="profile-avatar">?</div>
@@ -2097,6 +2307,21 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
     <button onclick="openChangePwd()" style="margin-top:14px;background:rgba(255,255,255,.07);border:1px solid var(--border2);color:var(--text2);padding:9px 20px;border-radius:100px;font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px">🔑 Changer mon mot de passe</button>
   </div>
   <div class="profile-body">
+<section class="profile-controls" aria-labelledby="profile-controls-title">
+  <h2 id="profile-controls-title">Préférences et session</h2>
+  <button class="profile-control" type="button" onclick="openSettings()">
+    <span class="profile-control-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m9 3-.6 2.2-2 .9-2-.9-2 3.5 1.8 1.5v2.4L2.4 14l2 3.5 2.1-.8 2 .9L9 20h4l.6-2.4 2-.9 2.1.8 2-3.5-1.8-1.4v-2.4l1.8-1.5-2-3.5-2.1.9-2-.9L13 3Z"/></svg></span>
+    <span class="profile-control-text"><strong>Paramètres</strong><small>Thème, langue et préférences</small></span><span aria-hidden="true">›</span>
+  </button>
+  <button class="profile-control" type="button" id="profile-fullscreen" onclick="FullScreen.toggle()" aria-pressed="false">
+    <span class="profile-control-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></span>
+    <span class="profile-control-text"><strong id="profile-fullscreen-label">Plein écran</strong><small>Afficher ou quitter le plein écran</small></span><span aria-hidden="true">›</span>
+  </button>
+  <button class="profile-control profile-control-logout" type="button" onclick="doLogout()">
+    <span class="profile-control-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v16h5m6-4 5-4-5-4m5 4H9"/></svg></span>
+    <span class="profile-control-text"><strong>Déconnexion</strong><small>Quitter mon compte</small></span><span aria-hidden="true">›</span>
+  </button>
+</section>
     <div class="notif-card" id="notif-card" onclick="requestNotifPermission()" style="margin-bottom:16px">
       <div class="notif-card-icon">🔔</div>
       <div class="notif-card-info">
@@ -2422,6 +2647,7 @@ function clearToken(){ App.token=null; localStorage.removeItem('bp_token'); }
 // NAVIGATION
 // ════════════════════════════════════════════════════════
 function showPage(pageId,extra){
+  document.body.classList.toggle('quiz-config-view',pageId==='quiz-config');
   if(pageId!=='quiz' && window.BaccproVoice) window.BaccproVoice.stop(true);
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const page=document.getElementById('page-'+pageId);
@@ -4266,11 +4492,7 @@ const BannerCtrl = {
     });
   },
   // Afficher FS banner si conditions OK
-  showFsBanner: function(){
-    if(!BannerCtrl.shouldShow()) return;
-    const b = document.getElementById('fs-banner');
-    if(b) b.classList.add('show');
-  }
+  showFsBanner: function(){ /* Commande disponible dans le profil. */ }
 };
 
 // ════════════════════════════════════════════════════════
@@ -4594,18 +4816,13 @@ const FullScreen = {
 
   // Demander le plein écran
   request: function(){
-    const el = document.documentElement;
-    const fn = el.requestFullscreen || el.webkitRequestFullscreen ||
-               el.mozRequestFullScreen || el.msRequestFullscreen;
-    if(fn){
-      fn.call(el).then(()=>{
-        FullScreen._active = true;
-        FullScreen._hideBanner();
-      }).catch(()=>{
-        // Navigateur a refusé → afficher le bouton manuel
-        BannerCtrl.showFsBanner();
-      });
-    }
+    const el=document.documentElement;
+    const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
+    if(!fn){showToast('Le plein écran est indisponible sur cet appareil.','warn');return;}
+    try {
+      const result=fn.call(el);
+      if(result&&typeof result.catch==='function') result.catch(()=>showToast('Le plein écran est indisponible sur cet appareil.','warn'));
+    } catch(e) {showToast('Le plein écran est indisponible sur cet appareil.','warn');}
   },
 
   // Quitter le plein écran
@@ -4633,14 +4850,6 @@ const FullScreen = {
 
   // Init : tenter le fullscreen au premier clic/touch utilisateur
   init: function(){
-    // Écouter le premier geste de l'utilisateur (requis par les navigateurs)
-    const trigger = ()=>{
-      FullScreen.request();
-      document.removeEventListener('click',   trigger);
-      document.removeEventListener('touchend', trigger);
-    };
-    document.addEventListener('click',    trigger, { once: true });
-    document.addEventListener('touchend', trigger, { once: true });
 
     // Détecter si on sort du plein écran
     document.addEventListener('fullscreenchange',    FullScreen._onChange);
@@ -4655,8 +4864,10 @@ const FullScreen = {
   _onChange: function(){
     const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
     FullScreen._active = isFS;
-    const btn = document.getElementById('fs-toggle-btn');
-    if(btn) btn.textContent = isFS ? '⛶' : '⛶';
+    const btn = document.getElementById('profile-fullscreen');
+    if(btn) btn.setAttribute('aria-pressed',String(isFS));
+    const label = document.getElementById('profile-fullscreen-label');
+    if(label) label.textContent = isFS ? 'Quitter le plein écran' : 'Plein écran';
     if(!isFS && App.user){
       // Sorti du plein écran → afficher l'invitation discrète
       BannerCtrl.showFsBanner();
