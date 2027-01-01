@@ -3494,44 +3494,28 @@ function setAdminCourseStatus(id,status){
 
 <!-- À coller avant </body> dans Admin.html. -->
 <script>
-(function () {
-  var jsonPrompt = `Prépare un cours BaccPRO à partir du support fourni pour la série, la matière et le chapitre indiqués. Explique progressivement les notions, ajoute un exemple corrigé, un résumé et des points clés. Prépare exactement 5 questions qui portent exclusivement sur ce cours. Chaque question comporte 4 choix distincts, une seule bonne réponse et une explication. Vérifie que la réponse figure dans le cours.
-Réponds uniquement en JSON valide, sans balises Markdown. Utilise ce modèle et remplace les exemples. correct_index commence à 0. Les questions restent dans course_questions.
-{"serie":"SVT","matiere":"SVT","chapitre":"...","titre":"...","introduction":"...","objectifs":"...","prerequis":"...","contenu":"...","contenu_fr_ht":"","resume":"...","points_cles":"...","duree_minutes":15,"niveau":"debutant","source_references":"...","course_questions":[{"question":"...","choices":["...","...","...","..."],"correct_index":0,"explanation":"...","concept":"..."}]}
-Série : [...]
-Matière : [...]
-Chapitre : [...]
-Support : [...]`;
-  var documentPrompt = `À partir du document joint, prépare un cours BaccPRO. Respecte le contenu du document et indique les pages ou sections utilisées dans source_references. Signale les passages illisibles et demande les éléments manquants avant de produire le JSON. N’invente aucune information. Prépare 5 questions de fin de cours avec 4 choix distincts, un correct_index de 0 à 3 et une explication fondée sur la leçon.
-Retourne uniquement un objet JSON suivant ce modèle.
-{"serie":"SVT","matiere":"SVT","chapitre":"...","titre":"...","introduction":"...","objectifs":"...","prerequis":"...","contenu":"...","contenu_fr_ht":"","resume":"...","points_cles":"...","duree_minutes":15,"niveau":"debutant","source_references":"Titre, pages","course_questions":[{"question":"...","choices":["...","...","...","..."],"correct_index":0,"explanation":"...","concept":"..."}]}
-Série, matière et chapitre : [...]`;
-  function mount() {
-    var anchor = document.getElementById('course-json-import-button');
-    if (!anchor || document.getElementById('course-prompt-help')) return;
-    var box = document.createElement('details');
-    box.id = 'course-prompt-help';
-    var title = document.createElement('summary');
-    title.textContent = 'Préparer un cours avec une IA';
-    box.appendChild(title);
-    var area = document.createElement('textarea');
-    area.readOnly = true; area.rows = 9; area.style.width = '100%'; area.value = jsonPrompt;
-    ['Prompt JSON', 'Prompt pour un document'].forEach(function(label, i) {
-      var button = document.createElement('button'); button.type = 'button'; button.textContent = label;
-      button.onclick = function() { area.value = i ? documentPrompt : jsonPrompt; };
-      box.appendChild(button);
+(function(){
+  var jsonPrompt="Tu es un professeur expérimenté du baccalauréat haïtien. Prépare un cours BaccPRO en français.\nInclure une introduction, des objectifs, les prérequis, une leçon accessible avec exemples, un résumé et les points clés.\nAjoute exactement 10 QCM portant uniquement sur la leçon. Chaque QCM a 4 choix distincts, une seule bonne réponse, un correct_index de 0 à 3 et une explication.\nN’invente aucune source ni URL. Si aucune image fiable n’est disponible, laisse illustrations à []. Une illustration éventuelle contient url (HTTPS directe), alt et caption.\nRetourne uniquement un objet JSON valide, sans balises Markdown. Utilise ce modèle et remplace les exemples. Répète course_questions pour obtenir 10 questions.\n{\n  \"serie\": \"SVT\",\n  \"matiere\": \"SVT\",\n  \"chapitre\": \"[chapitre]\",\n  \"titre\": \"[titre]\",\n  \"introduction\": \"[introduction]\",\n  \"objectifs\": \"[objectifs]\",\n  \"prerequis\": \"[prérequis]\",\n  \"contenu\": \"[leçon détaillée avec exemples]\",\n  \"resume\": \"[résumé]\",\n  \"points_cles\": \"[points essentiels]\",\n  \"duree_minutes\": 15,\n  \"niveau\": \"debutant\",\n  \"ordre\": 1,\n  \"source_references\": \"[référence réelle]\",\n  \"illustrations\": [],\n  \"course_questions\": [\n    {\n      \"question\": \"[question liée au cours]\",\n      \"choices\": [\n        \"[choix 1]\",\n        \"[choix 2]\",\n        \"[choix 3]\",\n        \"[choix 4]\"\n      ],\n      \"correct_index\": 0,\n      \"explanation\": \"[explication]\",\n      \"concept\": \"[notion]\"\n    }\n  ]\n}\nSérie : [...]\nMatière : [...]\nChapitre : [...]\nNiveau : [...]\nDurée : [...]\nSupport ou référence : [...]";
+  var documentPrompt="À partir du document joint, respecte les notions et les pages du support. Signale les passages illisibles avant de produire le JSON.\n\nTu es un professeur expérimenté du baccalauréat haïtien. Prépare un cours BaccPRO en français.\nInclure une introduction, des objectifs, les prérequis, une leçon accessible avec exemples, un résumé et les points clés.\nAjoute exactement 10 QCM portant uniquement sur la leçon. Chaque QCM a 4 choix distincts, une seule bonne réponse, un correct_index de 0 à 3 et une explication.\nN’invente aucune source ni URL. Si aucune image fiable n’est disponible, laisse illustrations à []. Une illustration éventuelle contient url (HTTPS directe), alt et caption.\nRetourne uniquement un objet JSON valide, sans balises Markdown. Utilise ce modèle et remplace les exemples. Répète course_questions pour obtenir 10 questions.\n{\n  \"serie\": \"SVT\",\n  \"matiere\": \"SVT\",\n  \"chapitre\": \"[chapitre]\",\n  \"titre\": \"[titre]\",\n  \"introduction\": \"[introduction]\",\n  \"objectifs\": \"[objectifs]\",\n  \"prerequis\": \"[prérequis]\",\n  \"contenu\": \"[leçon détaillée avec exemples]\",\n  \"resume\": \"[résumé]\",\n  \"points_cles\": \"[points essentiels]\",\n  \"duree_minutes\": 15,\n  \"niveau\": \"debutant\",\n  \"ordre\": 1,\n  \"source_references\": \"[référence réelle]\",\n  \"illustrations\": [],\n  \"course_questions\": [\n    {\n      \"question\": \"[question liée au cours]\",\n      \"choices\": [\n        \"[choix 1]\",\n        \"[choix 2]\",\n        \"[choix 3]\",\n        \"[choix 4]\"\n      ],\n      \"correct_index\": 0,\n      \"explanation\": \"[explication]\",\n      \"concept\": \"[notion]\"\n    }\n  ]\n}\nSérie : [...]\nMatière : [...]\nChapitre : [...]\nNiveau : [...]\nDurée : [...]\nSupport ou référence : [...]";
+  function mount(){
+    var anchor=document.getElementById('course-json-import-button');
+    if(!anchor||document.getElementById('course-prompt-help'))return;
+    var box=document.createElement('details');box.id='course-prompt-help';
+    var title=document.createElement('summary');title.textContent='Préparer un cours avec une IA';box.appendChild(title);
+    var area=document.createElement('textarea');area.rows=12;area.style.width='100%';area.value=jsonPrompt;area.setAttribute('aria-label','Prompt à personnaliser');
+    ['Prompt JSON','Prompt pour un document'].forEach(function(label,i){
+      var button=document.createElement('button');button.type='button';button.textContent=label;
+      button.onclick=function(){area.value=i?documentPrompt:jsonPrompt;};box.appendChild(button);
     });
     box.appendChild(area);
-    var copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Sélectionner le prompt';
-    copy.onclick = function() { area.focus(); area.select(); };
-    box.appendChild(copy);
-    anchor.parentNode.insertBefore(box, anchor);
+    var copy=document.createElement('button');copy.type='button';copy.textContent='Copier le prompt';
+    var status=document.createElement('span');status.setAttribute('role','status');
+    copy.onclick=async function(){try{await navigator.clipboard.writeText(area.value);status.textContent=' Prompt copié.';}catch(e){area.focus();area.select();status.textContent=' Sélectionné, utilise Ctrl+C ou la commande Copier.';}};
+    box.appendChild(copy);box.appendChild(status);anchor.parentNode.insertBefore(box,anchor);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-  else mount();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();
 </script>
 
 </body>
 </html>
-
